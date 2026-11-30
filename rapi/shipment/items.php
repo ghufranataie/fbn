@@ -41,9 +41,9 @@ function getItem(){
     try {
         $sql = "SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, itemStorage, 
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
-            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'Total CBM', 
-            case when itemReferalCode is NULL then p.perCode else i.itemReferalCode end as 'Customer Code',
-            CONCAT(p.perName, ' ', p.perLastName) as 'Full Name',
+            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM', 
+            case when itemReferalCode is NULL then p.perCode else i.itemReferalCode end as 'customerCode',
+            CONCAT(p.perName, ' ', p.perLastName) as 'fullName',
             s.stgName as Godown
             from items i
             join personal p on p.perID = i.itemBelongTo
@@ -66,7 +66,9 @@ function getItem(){
 
 function addItem(){
     global $conn, $value;
+    
     $data = json_decode(file_get_contents("php://input"), true);
+    
     if (!is_array($data)) {
         http_response_code(400);
         echo json_encode(["msg" => "failed", "error" => "Invalid or missing JSON body"]);
