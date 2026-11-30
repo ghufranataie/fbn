@@ -102,7 +102,7 @@ function addItem(){
             $value->generateUserActivityLog(
                 $user,
                 "Add Item",
-                "Item ID: $itemID, By Referal Code: $referalCode"
+                "Item ID: $itemID, From Customer ID: $personal, By Referal Code: $referalCode"
             );
         }
 
