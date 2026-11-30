@@ -82,6 +82,7 @@ function getContainer() {
     // }
 
     $sql = "SELECT s.*, u.usrName AS createdByName,
+    count(shiID) as 'Total Item',
     sum(i.itemQty) as 'Total Quantity',
     sum(i.itemWeight) as 'Total Weight',
     sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000) as 'Total CBM',
@@ -192,7 +193,7 @@ function updateContainer() {
         return;
     }
 
-    $shpId        = isset($data['shpId']) ? (int)$data['shpId'] : 0;
+    $shpID        = isset($data['shpId']) ? (int)$data['shpId'] : 0;
     $user         = $data['user']         ?? null;
     $portName     = $data['portName']     ?? null;
     $containerNo  = $data['containerNo']  ?? null;
@@ -202,41 +203,10 @@ function updateContainer() {
     $description  = $data['description']  ?? null;
     $status       = $data['status']       ?? null;
 
-    if ($shpId <= 0) {
-        http_response_code(400);
-        echo json_encode(["msg" => "failed", "error" => "shpId_required"], JSON_PRETTY_PRINT);
-        return;
-    }
-    if (!$user) {
-        http_response_code(400);
-        echo json_encode(["msg" => "failed", "error" => "missing_user"], JSON_PRETTY_PRINT);
-        return;
-    }
-    if ($status !== null && !in_array($status, ['pending', 'shipped', 'delivered'], true)) {
-        http_response_code(400);
-        echo json_encode(["msg" => "failed", "error" => "invalid_status"], JSON_PRETTY_PRINT);
-        return;
-    }
-
     try {
-        // Confirm container exists
-        $check = $conn->prepare("SELECT shpId FROM shipmentTbl WHERE shpId = ? LIMIT 1");
-        $check->execute([$shpId]);
-        if (!$check->fetchColumn()) {
-            http_response_code(404);
-            echo json_encode(["msg" => "failed", "error" => "container_not_found"], JSON_PRETTY_PRINT);
-            return;
-        }
-
-        $userResult = $value->getUserDetails($user);
-        if (!$userResult) {
-            echo json_encode(["msg" => "failed", "error" => "user_not_found"], JSON_PRETTY_PRINT);
-            return;
-        }
-
         // Build dynamic SET clause (only update provided fields)
         $fields = [];
-        $params = [':shpId' => $shpId];
+        $params = [':shpID' => $shpId];
 
         if ($portName !== null)      { $fields[] = 'portName = :portName';         $params[':portName']     = $portName; }
         if ($containerNo !== null)   { $fields[] = 'containerNo = :containerNo';   $params[':containerNo']  = $containerNo; }
@@ -253,13 +223,13 @@ function updateContainer() {
 
         $conn->beginTransaction();
 
-        $sql = "UPDATE shipmentTbl SET " . implode(', ', $fields) . " WHERE shpId = :shpId";
+        $sql = "UPDATE shippings SET " . implode(', ', $fields) . " WHERE shpID = :shpID";
         $stmt = $conn->prepare($sql);
         $stmt->execute($params);
 
         // If containerNo or sequenceNo changed, refresh all related narrations
         if ($containerNo !== null || $sequenceNo !== null) {
-            $value->refreshContainerNarrations($shpId);
+            $value->refreshContainerNarrations($shpID);
         }
 
         $stmtDistinctAccounts = $conn->prepare("SELECT distinct accountNo, sp.sPayID, sp.sPayTrnReference from shipmentItemsTbl si join shippingPayments sp on si.payReference = sp.sPayId WHERE si.shpId = ?");
