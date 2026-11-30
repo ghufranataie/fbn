@@ -84,7 +84,7 @@ function getContainer() {
     $sql = "SELECT s.*, u.usrName AS createdByName,
     sum(i.itemQty) as 'Total Quantity',
     sum(i.itemWeight) as 'Total Weight',
-    sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000) as CBM,
+    sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000) as 'Total CBM',
     sum(i.itemWeight)/sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000) as 'Weight Average',
     sum(case when shiTotalWeightPrice > 0 then si.shiTotalWeightPrice*i.itemQty+si.shiExtraCharges else si.shiTotalCBMPrice+i.itemQty + si.shiExtraCharges end) as 'Total Price'
     FROM shippings s
