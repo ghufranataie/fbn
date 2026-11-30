@@ -64,43 +64,43 @@ function getItem(){
 
 }
 
-function addItem(){
-    global $conn, $value;
-    $data = json_decode(file_get_contents("php://input"), true);
+// function addItem(){
+//     global $conn, $value;
+//     $data = json_decode(file_get_contents("php://input"), true);
 
-    $ID = $data['itemID'];
-    $personal = $data['itemBelongTo'];
-    $Name = $data[''];
-    $description = $data[''];
-    $unit = $data[''];
-    $lenght = $data[''];
-    $height = $data[''];
-    $width = $data[''];
-    $cbmUnit = $data[''];
-    $weight = $data[''];
-    $category = $data[''];
-    $qty = $data[''];
-    $qtyPerPeice = $data[''];
-    $storage = $data[''];
+//     $ID = $data['itemID'];
+//     $personal = $data['itemBelongTo'];
+//     $Name = $data[''];
+//     $description = $data[''];
+//     $unit = $data[''];
+//     $lenght = $data[''];
+//     $height = $data[''];
+//     $width = $data[''];
+//     $cbmUnit = $data[''];
+//     $weight = $data[''];
+//     $category = $data[''];
+//     $qty = $data[''];
+//     $qtyPerPeice = $data[''];
+//     $storage = $data[''];
 
-    try {
-        $conn->beginTransaction();
-        $stmtAddItem = $conn->prepare("INSERT into items (itemBelongTo, itemReferalCode, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
-        itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-        $stmtE
+//     try {
+//         $conn->beginTransaction();
+//         $stmtAddItem = $conn->prepare("INSERT into items (itemBelongTo, itemReferalCode, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
+//         itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+//         $stmtE
 
-    } catch (\Throwable $th) {
-        //throw $th;
-        echo json_encode([
-            'msg'   => 'failed',
-            'error' => $th->getMessage(),
-            'line'  => $th->getLine(),
-            'file'  => $th->getFile(),
-        ], JSON_PRETTY_PRINT);
-    }
+//     } catch (\Throwable $th) {
+//         //throw $th;
+//         echo json_encode([
+//             'msg'   => 'failed',
+//             'error' => $th->getMessage(),
+//             'line'  => $th->getLine(),
+//             'file'  => $th->getFile(),
+//         ], JSON_PRETTY_PRINT);
+//     }
 
 
-}
+// }
 
 
 
