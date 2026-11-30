@@ -769,7 +769,7 @@ CREATE TABLE batch_consumption (
 DROP TABLE IF EXISTS shippings;
 CREATE TABLE shippings (
   shpID             int(11) AUTO_INCREMENT PRIMARY KEY,
-  shipPortName      varchar(150) NOT NULL,
+  shpPortName      varchar(150) NOT NULL,
   shpContainerNo    varchar(100) NOT NULL,
   shpSequenceNo     varchar(50)  DEFAULT NULL,
   shpLoadingDate    date         NOT NULL,
