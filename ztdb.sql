@@ -769,7 +769,7 @@ CREATE TABLE batch_consumption (
 DROP TABLE IF EXISTS shippings;
 CREATE TABLE shippings (
   shpID             int(11) AUTO_INCREMENT PRIMARY KEY,
-  shpPortName      varchar(150) NOT NULL,
+  shpPortName       varchar(150) NOT NULL,
   shpContainerNo    varchar(100) NOT NULL,
   shpSequenceNo     varchar(50)  DEFAULT NULL,
   shpLoadingDate    date         NOT NULL,
@@ -808,8 +808,9 @@ CREATE TABLE items (
 DROP TABLE IF EXISTS shippingItems;
 CREATE TABLE shippingItems (
   shiID                int(11) AUTO_INCREMENT PRIMARY KEY,
-  shiShippingID        int(11)       NOT NULL,
-  shiCustomerAC        int(11)       NOT NULL,
+  shiShippingID        int(11) NOT NULL,
+  shiItem              int(11) NOT NULL,
+  shiCustomerAC        int(11) NOT NULL,
   shiTotalWeightPrice  decimal(12,3) DEFAULT 0,
   shiTotalCBMPrice     decimal(12,3) DEFAULT 0,
   shiExtraCharges      decimal(12,2) NOT NULL DEFAULT 0,
@@ -837,6 +838,7 @@ CREATE TABLE shippingPayments (
 ALTER TABLE shippings ADD FOREIGN KEY (shpCreatedBy)  REFERENCES users  (usrID);
 ALTER TABLE items ADD FOREIGN KEY (itemStorage)  REFERENCES storages  (stgID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiShippingID) REFERENCES shippings (shpID);
+ALTER TABLE shippingItems ADD FOREIGN KEY (shiItem) REFERENCES items (itemID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiCustomerAC) REFERENCES accounts (accNumber);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiPayReference) REFERENCES shippingPayments (sPayID);
 ALTER TABLE shippingPayments ADD FOREIGN KEY (sPayShipping) REFERENCES shippings (shpID);

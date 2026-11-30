@@ -81,7 +81,7 @@ function getContainer() {
         $params[':to'] = $_GET['to'];
     }
 
-    $sql = " SELECT
+    $sql = "SELECT
         s.shpId,
         s.portName,
         s.containerNo,
@@ -107,8 +107,8 @@ function getContainer() {
       + COALESCE(i.extraCharges, 0)
     ), 0) AS totalRent
 
-        FROM shipmentTbl s
-        LEFT JOIN shipmentItemsTbl i ON i.shpId = s.shpId
+        FROM shippings s
+        LEFT JOIN shippingItems i ON i.shpID = s.shpId
         LEFT JOIN users u ON u.usrID = s.createdBy
         WHERE " . implode(' AND ', $where) . "
         GROUP BY s.shpId
@@ -178,32 +178,16 @@ function addContainer() {
 
         $conn->beginTransaction();
 
-        $stmt = $conn->prepare("
-            INSERT INTO shipmentTbl
-                (portName, containerNo, sequenceNo, loadingDate, unloadingDate,
-                 description, createdBy, status, entryDate)
-            VALUES
-                (:portName, :containerNo, :sequenceNo, :loadingDate, :unloadingDate,
-                 :description, :createdBy, :status, NOW())
-        ");
-        $stmt->execute([
-            ':portName'      => $portName,
-            ':containerNo'   => $containerNo,
-            ':sequenceNo'    => $sequenceNo,
-            ':loadingDate'   => $loadingDate,
-            ':unloadingDate' => $unloadingDate,
-            ':description'   => $description,
-            ':createdBy'     => $usrID,
-            ':status'        => $status,
-        ]);
+        $stmt = $conn->prepare("INSERT INTO shippings (shpPortName, shpContainerNo, shpSequenceNo, shpLoadingDate, shpUnloadingDate, shpDescription, shpCreatedBy, shpStatus) VALUES (?,?,?,?,?,?,?,?)");
+        $stmt->execute([$portName, $containerNo, $sequenceNo, $loadingDate, $unloadingDate, $description, $usrID, $status]);
         $newShpId = (int)$conn->lastInsertId();
 
         $conn->commit();
 
         $value->generateUserActivityLog(
             $user,
-            "TRPT",
-            "Created shipment container #$newShpId ($containerNo)"
+            "Shipping",
+            "Created Shipping Container #$newShpId ($containerNo)"
         );
 
         echo json_encode([
