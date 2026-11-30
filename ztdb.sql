@@ -783,6 +783,28 @@ CREATE TABLE shipmentTbl (
   status         enum('pending','shipped','delivered') NOT NULL DEFAULT 'pending'
 ) ENGINE=InnoDB;
 
+
+
+-- ============================================================
+-- TABLE: Items for Shipping Table
+-- ============================================================
+DROP TABLE IF EXISTS items;
+CREATE TABLE items (
+  itemID          int(11) AUTO_INCREMENT PRIMARY KEY,
+  itemName        varchar(150) NOT NULL,
+  itemDescription text         DEFAULT NULL,
+  itemLength      decimal(12,2) DEFAULT NULL,
+  itemHeight      decimal(12,2) DEFAULT NULL,
+  itemWidth       decimal(12,2) DEFAULT NULL,
+  itemWeight      decimal(12,2) DEFAULT NULL,
+  itemCategory    varchar(100) DEFAULT NULL,
+  itemQty         int,
+  itemStorage     varchar(50)  DEFAULT NULL,
+  entryDate       datetime     NOT NULL DEFAULT current_timestamp(),
+  updatedAt       datetime     DEFAULT NULL ON UPDATE current_timestamp()
+) ENGINE=InnoDB;
+
+
 -- ============================================================
 -- TABLE: shipmentItemsTbl
 -- ============================================================
