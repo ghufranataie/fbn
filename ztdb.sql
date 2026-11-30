@@ -797,7 +797,7 @@ CREATE TABLE items (
   itemCategory    varchar(100) DEFAULT NULL,
   itemQty         int(11),
   itemQtyPerPeice int(11),
-  itemStorage     int(11),
+  itemStorage     smallint,
   itemEntryDate   datetime     NOT NULL DEFAULT current_timestamp(),
   itemUpdatedAt   datetime     DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB;
@@ -810,8 +810,8 @@ CREATE TABLE shippingItems (
   shiID                int(11) AUTO_INCREMENT PRIMARY KEY,
   shiShippingID        int(11)       NOT NULL,
   shiCustomerAC        int(11)       NOT NULL,
-  shiTotalWeightPrice  decimal(12,3) DEFAULT 0
-  shiTotalCBMPrice     decimal(12,3) DEFAULT 0
+  shiTotalWeightPrice  decimal(12,3) DEFAULT 0,
+  shiTotalCBMPrice     decimal(12,3) DEFAULT 0,
   shiExtraCharges      decimal(12,2) NOT NULL DEFAULT 0,
   shiStatus            enum('pending', 'delivered') NOT NULL DEFAULT 'pending',
   shiPayReference      int(11)       DEFAULT NULL,
@@ -824,7 +824,7 @@ CREATE TABLE shippingItems (
 -- ============================================================
 DROP TABLE IF EXISTS shippingPayments;
 CREATE TABLE shippingPayments (
-  sPayId int(11) AUTO_INCREMENT PRIMARY KEY,
+  sPayID int(11) AUTO_INCREMENT PRIMARY KEY,
   sPayShipping int(11) NOT NULL,
   sPayTrnReference varchar(19) NOT NULL,
   sPayType enum('in', 'out')
@@ -834,13 +834,13 @@ CREATE TABLE shippingPayments (
 -- ============================================================
 -- FOREIGN KEY CONSTRAINTS
 -- ============================================================
-ALTER TABLE shipmentTbl ADD FOREIGN KEY (shpCreatedBy)  REFERENCES users  (usrID);
+ALTER TABLE shippings ADD FOREIGN KEY (shpCreatedBy)  REFERENCES users  (usrID);
 ALTER TABLE items ADD FOREIGN KEY (itemStorage)  REFERENCES storages  (stgID);
-ALTER TABLE shippingItems ADD FOREIGN KEY (shiShippingID) REFERENCES shippings (shpId);
+ALTER TABLE shippingItems ADD FOREIGN KEY (shiShippingID) REFERENCES shippings (shpID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiCustomerAC) REFERENCES accounts (accNumber);
-ALTER TABLE shippingItems ADD FOREIGN KEY (shiPayReference) REFERENCES shippingPayments (sPayId);
-ALTER TABLE shippingPayments ADD FOREIGN KEY (sPayShipping) REFERENCES shippingItems (shpId);
-ALTER TABLE shippingPayments ADD FOREIGN KEY (aPayTrnReference) REFERENCES transactions (trnReference);
+ALTER TABLE shippingItems ADD FOREIGN KEY (shiPayReference) REFERENCES shippingPayments (sPayID);
+ALTER TABLE shippingPayments ADD FOREIGN KEY (sPayShipping) REFERENCES shippings (shpID);
+ALTER TABLE shippingPayments ADD FOREIGN KEY (sPayTrnReference) REFERENCES transactions (trnReference);
 
 ALTER TABLE companyProfile ADD FOREIGN KEY (comAddress)  REFERENCES address  (addID);
 ALTER TABLE companyProfile ADD FOREIGN KEY (comLocalCcy) REFERENCES currency (ccyCode);
