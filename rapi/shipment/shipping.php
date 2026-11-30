@@ -41,87 +41,53 @@ function getContainer() {
     $status = trim($_GET['status'] ?? '');
     $search = trim($_GET['search'] ?? '');
 
-    $where  = ['1=1'];
-    $params = [];
+    // $where  = ['1=1'];
+    // $params = [];
 
-    // Status filter — 'pending' rows are ALWAYS included.
-    if ($status !== '' && $status !== 'all') {
-        $allowed = ['pending', 'shipped', 'delivered'];
-        if (!in_array($status, $allowed, true)) {
-            http_response_code(400);
-            echo json_encode(["msg" => "Invalid status filter"]);
-            return;
-        }
-        $where[] = "(s.status = 'pending' OR s.status = :status)";
-        $params[':status'] = $status;
-    }
+    // // Status filter — 'pending' rows are ALWAYS included.
+    // if ($status !== '' && $status !== 'all') {
+    //     $allowed = ['pending', 'shipped', 'delivered'];
+    //     if (!in_array($status, $allowed, true)) {
+    //         http_response_code(400);
+    //         echo json_encode(["msg" => "Invalid status filter"]);
+    //         return;
+    //     }
+    //     $where[] = "(s.status = 'pending' OR s.status = :status)";
+    //     $params[':status'] = $status;
+    // }
 
-    if ($search !== '') {
-        $where[] = '(s.containerNo LIKE :searchContainer
-                     OR s.sequenceNo LIKE :searchSequence)';
-        $sv = '%' . $search . '%';
-        $params[':searchContainer'] = $sv;
-        $params[':searchSequence']  = $sv;
-    }
+    // if ($search !== '') {
+    //     $where[] = '(s.containerNo LIKE :searchContainer
+    //                  OR s.sequenceNo LIKE :searchSequence)';
+    //     $sv = '%' . $search . '%';
+    //     $params[':searchContainer'] = $sv;
+    //     $params[':searchSequence']  = $sv;
+    // }
 
-    if (!empty($_GET['containerNo'])) {
-        $where[] = 's.containerNo LIKE :cno';
-        $params[':cno'] = '%' . trim($_GET['containerNo']) . '%';
-    }
-    if (!empty($_GET['sequenceNo'])) {
-        $where[] = 's.sequenceNo LIKE :seq';
-        $params[':seq'] = '%' . trim($_GET['sequenceNo']) . '%';
-    }
-    if (!empty($_GET['from'])) {
-        $where[] = 's.loadingDate >= :from';
-        $params[':from'] = $_GET['from'];
-    }
-    if (!empty($_GET['to'])) {
-        $where[] = 's.loadingDate <= :to';
-        $params[':to'] = $_GET['to'];
-    }
+    // if (!empty($_GET['containerNo'])) {
+    //     $where[] = 's.containerNo LIKE :cno';
+    //     $params[':cno'] = '%' . trim($_GET['containerNo']) . '%';
+    // }
+    // if (!empty($_GET['sequenceNo'])) {
+    //     $where[] = 's.sequenceNo LIKE :seq';
+    //     $params[':seq'] = '%' . trim($_GET['sequenceNo']) . '%';
+    // }
+    // if (!empty($_GET['from'])) {
+    //     $where[] = 's.loadingDate >= :from';
+    //     $params[':from'] = $_GET['from'];
+    // }
+    // if (!empty($_GET['to'])) {
+    //     $where[] = 's.loadingDate <= :to';
+    //     $params[':to'] = $_GET['to'];
+    // }
 
-    $sql = "SELECT
-        s.shpId,
-        s.portName,
-        s.containerNo,
-        s.sequenceNo,
-        s.loadingDate,
-        s.unloadingDate,
-        s.description,
-        s.entryDate,
-        s.updatedAt,
-        s.createdBy,
-        s.status,
-        u.usrName AS createdByName,
-
-    COALESCE(SUM(COALESCE(i.qty, 0)), 0)    AS totalItems,
-    COUNT(DISTINCT i.payReference) AS totalReferences,
-
-    COALESCE(SUM(COALESCE(i.cbm, 0)), 0)    AS totalCbm,
-    COALESCE(SUM(COALESCE(i.weight, 0)), 0) AS totalWeight,
-
-    COALESCE(SUM(
-        (COALESCE(i.cbm, 0) * COALESCE(i.ratePerCbm, 0))
-      + (COALESCE(i.weight, 0) * COALESCE(i.ratePerWeight, 0))
-      + COALESCE(i.extraCharges, 0)
-    ), 0) AS totalRent
-
-        FROM shippings s
-        LEFT JOIN shippingItems i ON i.shpID = s.shpId
-        LEFT JOIN users u ON u.usrID = s.createdBy
-        WHERE " . implode(' AND ', $where) . "
-        GROUP BY s.shpId
-        ORDER BY s.entryDate DESC";
+    $sql = "SELECT * FROM shippings";
 
     $stmt = $conn->prepare($sql);
-    foreach ($params as $key => $val) {
-        $stmt->bindValue($key, $val);
-    }
     $stmt->execute();
-
     echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC), JSON_PRETTY_PRINT);
 }
+
 function addContainer() {
     global $conn, $value;
 
