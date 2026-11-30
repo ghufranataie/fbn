@@ -86,7 +86,7 @@ function addItem(){
     try {
         $conn->beginTransaction();
         $stmtAddItem = $conn->prepare("INSERT into items (itemBelongTo, itemReferalCode, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
-        itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
         $stmtAddItem->execute([$personal, $referalCode, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $storage]);
         $itemID = $conn->lastInsertId();
 
