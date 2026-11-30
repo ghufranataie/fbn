@@ -82,12 +82,12 @@ function getContainer() {
     // }
 
     $sql = "SELECT s.*, u.usrName AS createdByName,
-    count(shiID) as 'Total Items',
-    sum(i.itemQty) as 'Total Quantity',
-    sum(i.itemWeight) as 'Total Weight',
-    sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000) as 'Total CBM',
-    sum(i.itemWeight)/sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000) as 'Weight Average',
-    sum(case when shiTotalWeightPrice > 0 then si.shiTotalWeightPrice*i.itemQty+si.shiExtraCharges else si.shiTotalCBMPrice+i.itemQty + si.shiExtraCharges end) as 'Total Price'
+    count(shiID) as 'totalItems',
+    sum(i.itemQty) as 'totalQuantity',
+    sum(i.itemWeight) as 'totalWeight',
+    sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000) as 'totalCBM',
+    sum(i.itemWeight)/sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000) as 'weightAverage',
+    sum(case when shiTotalWeightPrice > 0 then si.shiTotalWeightPrice*i.itemQty+si.shiExtraCharges else si.shiTotalCBMPrice+i.itemQty + si.shiExtraCharges end) as 'totalPrice'
     FROM shippings s
     LEFT JOIN shippingItems si ON si.shiShippingID = s.shpID
     LEFT JOIN items i ON i.itemID = si.shiItem

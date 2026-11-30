@@ -97,18 +97,25 @@ function addItem(){
         $stmtAddItem->execute([$personal, $referalCode, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $storage]);
         $itemID = $conn->lastInsertId();
 
-        $conn->commit();
+        if ($conn->inTransaction()) {
+            $conn->commit();
+            $value->generateUserActivityLog(
+                $user,
+                "Add Item",
+                "Item ID: $itemID, By Referal Code: $referalCode"
+            );
+        }
 
-        $value->generateUserActivityLog(
-            $user,
-            "Add Item",
-            "Item ID: $itemID, By Referal Code: $referalCode"
-        );
-
-        
+        echo json_encode([
+            "msg" => "success",
+            "itemID" => $itemID
+        ]);
 
     } catch (\Throwable $th) {
-        //throw $th;
+        // Rollback if transaction is still active
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
         echo json_encode([
             'msg'   => 'failed',
             'error' => $th->getMessage(),
@@ -116,8 +123,6 @@ function addItem(){
             'file'  => $th->getFile(),
         ], JSON_PRETTY_PRINT);
     }
-
-
 }
 
 
