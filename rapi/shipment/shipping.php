@@ -82,7 +82,7 @@ function getContainer() {
     // }
 
     $sql = "SELECT s.*, u.usrName AS createdByName,
-    count(shiID) as 'Total Item',
+    count(shiID) as 'Total Items',
     sum(i.itemQty) as 'Total Quantity',
     sum(i.itemWeight) as 'Total Weight',
     sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000) as 'Total CBM',
