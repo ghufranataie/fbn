@@ -67,6 +67,11 @@ function getItem(){
 function addItem(){
     global $conn, $value;
     $data = json_decode(file_get_contents("php://input"), true);
+    if (!is_array($data)) {
+        http_response_code(400);
+        echo json_encode(["msg" => "failed", "error" => "Invalid or missing JSON body"]);
+        return;
+    }
 
     $user = $data['user'];
     $personal = $data['itemBelongTo'];
@@ -86,7 +91,7 @@ function addItem(){
     try {
         $conn->beginTransaction();
         $stmtAddItem = $conn->prepare("INSERT into items (itemBelongTo, itemReferalCode, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
-        itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+        itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,now(),now())");
         $stmtAddItem->execute([$personal, $referalCode, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $storage]);
         $itemID = $conn->lastInsertId();
 
