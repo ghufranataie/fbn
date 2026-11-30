@@ -787,6 +787,7 @@ CREATE TABLE shippings (
 DROP TABLE IF EXISTS items;
 CREATE TABLE items (
   itemID          int(11) AUTO_INCREMENT PRIMARY KEY,
+  itemBelongTo    bigint,
   itemName        varchar(150) NOT NULL,
   itemDescription text         DEFAULT NULL,
   itemUnit        varchar(20),
@@ -794,6 +795,7 @@ CREATE TABLE items (
   itemHeight      decimal(12,2) DEFAULT NULL,
   itemWidth       decimal(12,2) DEFAULT NULL,
   itemWeight      decimal(12,2) DEFAULT NULL,
+  itemMasureUnit  enum('cm', 'inch'),
   itemCategory    varchar(100) DEFAULT NULL,
   itemQty         int(11),
   itemQtyPerPeice int(11),
@@ -837,6 +839,7 @@ CREATE TABLE shippingPayments (
 -- ============================================================
 ALTER TABLE shippings ADD FOREIGN KEY (shpCreatedBy)  REFERENCES users  (usrID);
 ALTER TABLE items ADD FOREIGN KEY (itemStorage)  REFERENCES storages  (stgID);
+ALTER TABLE items ADD FOREIGN KEY (itemBelongTo)  REFERENCES personal  (perID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiShippingID) REFERENCES shippings (shpID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiItem) REFERENCES items (itemID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiCustomerAC) REFERENCES accounts (accNumber);
