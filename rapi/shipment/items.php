@@ -104,7 +104,6 @@ function addItem(){
             $category = $item['itemCategory'];
             $qty = $item['itemQty'];
             $qtyPerPeice = $item['itemQtyPerPeice'];
-            $status = $item['itemStatus'];
 
             $stmtAddItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
             itemCategory, itemQty, itemQtyPerPeice, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,now(),now())");
@@ -122,7 +121,7 @@ function addItem(){
 
         echo json_encode([
             "msg" => "success",
-            "ID" => $receivingNo
+            "data" => $data
         ]);
 
     } catch (\Throwable $th) {
