@@ -76,27 +76,36 @@ function addItem(){
     }
 
     $user = $data['user'];
-    $personal = $data['itemBelongTo'];
-    $referalCode = $data['itemReferalCode'];
-    $Name = $data['itemName'];
-    $description = $data['itemDescription'];
-    $unit = $data['itemUnit'];
-    $lenght = $data['itemLength'];
-    $height = $data['itemHeight'];
-    $width = $data['itemWidth'];
-    $weight = $data['itemWeight'];
-    $category = $data['itemCategory'];
-    $qty = $data['itemQty'];
-    $qtyPerPeice = $data['itemQtyPerPeice'];
-    $storage = $data['itemStorage'];
+    $personal = $data['itrCustomer'];
+    $referalCode = $data['itrReferalCode'];
+    $storage = $data['itrStorage'];
+    $remarks = $data['irtRemarks'];
+    $entryDate = $data['itrEntryDate'];    
 
     try {
         $conn->beginTransaction();
-        $stmtAddItem = $conn->prepare("INSERT into items (itemBelongTo, itemReferalCode, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
-        itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,now(),now())");
-        $stmtAddItem->execute([$personal, $referalCode, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $storage]);
-        $itemID = $conn->lastInsertId();
+        $stmtAddReceiving = $conn->prepare("INSERT INTO itemReceiving (itrCustomer, itrReferalCode, itrStorage, itrRemarks, itrEntryDate) VALUES (?,?,?,?,?)");
+        $stmtAddReceiving->execute([$personal, $referalCode, $storage, $remarks, $entryDate]);
+        $receivingNo = $conn->lastInsertId();
 
+        foreach ($items as $item){
+            $Name = $item['itemName'];
+            $description = $item['itemDescription'];
+            $unit = $item['itemUnit'];
+            $lenght = $item['itemLength'];
+            $height = $item['itemHeight'];
+            $width = $item['itemWidth'];
+            $weight = $item['itemWeight'];
+            $category = $item['itemCategory'];
+            $qty = $item['itemQty'];
+            $qtyPerPeice = $item['itemQtyPerPeice'];
+            $status = $item['itemStatus'];
+
+            $stmtAddItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
+            itemCategory, itemQty, itemQtyPerPeice, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,now(),now())");
+            $stmtAddItem->execute([$receivingNo, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice]);
+
+        }
         if ($conn->inTransaction()) {
             $conn->commit();
             $value->generateUserActivityLog(

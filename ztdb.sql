@@ -781,14 +781,26 @@ CREATE TABLE shippings (
   shpStatus         enum('pending','shipped','delivered') NOT NULL DEFAULT 'pending'
 ) ENGINE=InnoDB;
 
+
+-- ============================================================
+-- TABLE: Items Godown Batch
+-- ============================================================
+DROP TABLE IF EXISTS itemReceiving;
+CREATE TABLE itemReceiving(
+  itrID INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  itrCustomer bigint,
+  itrReferalCode varchar(50),
+  itrStorage smallint,
+  irtRemarks varchar(250),
+  itrEntryDate datetime
+) ENGINE=InnoDB;
+
 -- ============================================================
 -- TABLE: Items for Shipping Table
 -- ============================================================
 DROP TABLE IF EXISTS items;
 CREATE TABLE items (
   itemID          int(11) AUTO_INCREMENT PRIMARY KEY,
-  itemBelongTo    bigint,
-  itemReferalCode varchar(50),
   itemName        varchar(150) NOT NULL,
   itemDescription text         DEFAULT NULL,
   itemUnit        varchar(20),
@@ -799,7 +811,7 @@ CREATE TABLE items (
   itemCategory    varchar(100) DEFAULT NULL,
   itemQty         int(11),
   itemQtyPerPeice int(11),
-  itemStorage     smallint,
+  itemStatus      enum('Pending', 'In Transit', 'Deliver') DEFAULT 'Pending',
   itemEntryDate   datetime     NOT NULL DEFAULT current_timestamp(),
   itemUpdatedAt   datetime     DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB;
@@ -812,10 +824,9 @@ CREATE TABLE shippingItems (
   shiID                int(11) AUTO_INCREMENT PRIMARY KEY,
   shiShippingID        int(11) NOT NULL,
   shiItem              int(11) NOT NULL,
-  shiCustomerAC        int(11) NOT NULL,
   shiTotalWeightPrice  decimal(12,3) DEFAULT 0,
   shiTotalCBMPrice     decimal(12,3) DEFAULT 0,
-  shiExtraCharges      decimal(12,2) NOT NULL DEFAULT 0,
+  shiExtraCharges      decimal(12,3) NOT NULL DEFAULT 0,
   shiStatus            enum('pending', 'delivered') NOT NULL DEFAULT 'pending',
   shiPayReference      int(11)       DEFAULT NULL,
   shiEntryDate         datetime     NOT NULL DEFAULT current_timestamp(),
@@ -838,8 +849,8 @@ CREATE TABLE shippingPayments (
 -- FOREIGN KEY CONSTRAINTS
 -- ============================================================
 ALTER TABLE shippings ADD FOREIGN KEY (shpCreatedBy)  REFERENCES users  (usrID);
-ALTER TABLE items ADD FOREIGN KEY (itemStorage)  REFERENCES storages  (stgID);
-ALTER TABLE items ADD FOREIGN KEY (itemBelongTo)  REFERENCES personal  (perID);
+ALTER TABLE itemReceiving ADD FOREIGN KEY (itrStorage)  REFERENCES storages  (stgID);
+ALTER TABLE itemReceiving ADD FOREIGN KEY (itrCustomer)  REFERENCES personal  (perID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiShippingID) REFERENCES shippings (shpID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiItem) REFERENCES items (itemID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiCustomerAC) REFERENCES accounts (accNumber);
