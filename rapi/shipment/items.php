@@ -111,14 +111,14 @@ function addItem(){
             $conn->commit();
             $value->generateUserActivityLog(
                 $user,
-                "Add Item",
-                "Item ID: $itemID, From Customer ID: $personal, By Referal Code: $referalCode"
+                "Items Add",
+                "Receiving ID: $receivingNo, From Customer ID: $personal, By Referal Code: $referalCode"
             );
         }
 
         echo json_encode([
             "msg" => "success",
-            "itemID" => $itemID
+            "ID" => $receivingNo
         ]);
 
     } catch (\Throwable $th) {
