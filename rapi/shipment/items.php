@@ -80,7 +80,8 @@ function addItem(){
     $referalCode = $data['itrReferalCode'];
     $storage = $data['itrStorage'];
     $remarks = $data['irtRemarks'];
-    $entryDate = $data['itrEntryDate'];    
+    $entryDate = $data['itrEntryDate'];
+    $items = $data['items'];
 
     try {
         $conn->beginTransaction();

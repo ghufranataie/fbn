@@ -791,7 +791,7 @@ CREATE TABLE itemReceiving(
   itrCustomer bigint,
   itrReferalCode varchar(50),
   itrStorage smallint,
-  irtRemarks varchar(250),
+  itrRemarks varchar(250),
   itrEntryDate datetime
 ) ENGINE=InnoDB;
 
@@ -801,6 +801,7 @@ CREATE TABLE itemReceiving(
 DROP TABLE IF EXISTS items;
 CREATE TABLE items (
   itemID          int(11) AUTO_INCREMENT PRIMARY KEY,
+  itemHeader      int UNSIGNED,
   itemName        varchar(150) NOT NULL,
   itemDescription text         DEFAULT NULL,
   itemUnit        varchar(20),
@@ -851,6 +852,7 @@ CREATE TABLE shippingPayments (
 ALTER TABLE shippings ADD FOREIGN KEY (shpCreatedBy)  REFERENCES users  (usrID);
 ALTER TABLE itemReceiving ADD FOREIGN KEY (itrStorage)  REFERENCES storages  (stgID);
 ALTER TABLE itemReceiving ADD FOREIGN KEY (itrCustomer)  REFERENCES personal  (perID);
+ALTER TABLE items ADD FOREIGN KEY (itemHeader)  REFERENCES itemReceiving  (itrID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiShippingID) REFERENCES shippings (shpID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiItem) REFERENCES items (itemID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiCustomerAC) REFERENCES accounts (accNumber);
