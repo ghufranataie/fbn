@@ -121,7 +121,7 @@ function addItem(){
         }
 
         echo json_encode([
-            "msg" => "success is the most",
+            "msg" => "success",
             "ID" => $receivingNo
         ]);
 
