@@ -39,6 +39,10 @@ function getItem(){
     global $conn, $value;
 
     try {
+        $stmtGetReceivings = $conn->prepare("SELECT * from itemReceivings");
+        $stmtGetReceivings->execute();
+        $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
+        
         $sql = "SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, itemStorage, 
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM', 
