@@ -55,7 +55,7 @@ function getReceivingWithItems($id){
 
         $stmtGetItems->execute([$id]);
         $receivings['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
-        echo json_encode($receivings);
+       return $receivings;
     
     } catch (\Throwable $th) {
         //throw $th;
