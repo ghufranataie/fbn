@@ -89,7 +89,7 @@ function getItem(){
 
             $stmtGetItems->execute([$_GET['id']]);
             $receivings['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
-            return $receivings;
+            echo json_encode($receivings, JSON_PRETTY_PRINT);
         
         }else{
             $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, r.perID, concat(p.perName, ' ', p.perLastName) as fullName,  case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName
