@@ -39,25 +39,35 @@ function getItem(){
     global $conn, $value;
 
     try {
+        $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
+            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
+            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM'
+            from items i where itemHeader = ?");
+
         if(isset($_GET['id'])){
             $stmtGetReceivings = $conn->prepare("SELECT * from itemReceiving where itrID = ?");
             $stmtGetReceivings->execute([$_GET['id']]);
             $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
+
+            $stmtGetItems->execute([$_GET['id']]);
+            $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
+            unset($receiving);
+            echo json_encode($receivings);
+        
         }else{
             $stmtGetReceivings = $conn->prepare("SELECT * from itemReceiving order by itrID DESC");
             $stmtGetReceivings->execute();
             $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
+
+            foreach($receivings as &$receiving){
+                $stmtGetItems->execute([$receiving['itrID']]);
+                $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
+            }
+            unset($receiving);
+            echo json_encode($receivings);
         }
-        foreach($receivings as &$receiving){
-            $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
-                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
-                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM'
-                from items i where itemHeader = ?");
-            $stmtGetItems->execute([$receiving['itrID']]);
-            $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
-        }
-        unset($receiving);
-        echo json_encode($receivings);
+        
+        
 
         // $sql = "SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, itemStorage, 
         //     round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
