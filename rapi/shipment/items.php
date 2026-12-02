@@ -52,7 +52,7 @@ function getItem(){
             $stmtGetItems->execute([$_GET['id']]);
             $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
             unset($receiving);
-            echo json_encode($receivings);
+            echo json_encode($receiving);
         
         }else{
             $stmtGetReceivings = $conn->prepare("SELECT * from itemReceiving order by itrID DESC");
