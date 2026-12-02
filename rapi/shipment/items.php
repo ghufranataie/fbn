@@ -68,7 +68,7 @@ function getItem(){
             $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
             foreach($receivings as &$receiving){
-                $stmtGetItems->execute([$receiving['itrID']]);
+                $stmtGetItems->execute([$receiving['receivingNo']]);
                 $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
             }
             unset($receiving);
