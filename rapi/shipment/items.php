@@ -166,57 +166,83 @@ function updateItem(){
         return;
     }
 
-    $user = $data['user'];
-    $id = $data['itrID'];
-    $personal = $data['itrCustomer'];
-    $referalCode = $data['itrReferalCode'];
-    $storage = $data['itrStorage'];
-    $remarks = $data['irtRemarks'];
-    $entryDate = $data['itrEntryDate'];
-    $items = $data['items'];
+    $user         = $data['user']            ?? null;
+    $id           = $data['itrID']           ?? null;
+    $personal     = $data['itrCustomer']     ?? null;
+    $referalCode  = $data['itrReferalCode']  ?? null;
+    $storage      = $data['itrStorage']      ?? null;
+    $remarks      = $data['irtRemarks']      ?? null;
+    $entryDate    = $data['itrEntryDate']    ?? null;
+    $items        = $data['items']           ?? [];
+
+    if (!$id) {
+        http_response_code(400);
+        echo json_encode(["msg" => "failed", "error" => "itrID is required"]);
+        return;
+    }
 
     try {
         $conn->beginTransaction();
-        $stmtAddReceiving = $conn->prepare("UPDATE itemReceiving set itrCustomer=?, itrReferalCode=?, itrStorage=?, itrRemarks=?, itrEntryDate=? where itrID=?");
-        $stmtAddReceiving->execute([$personal, $referalCode, $storage, $remarks, $entryDate, $id]);
+
+        // 1) Update receiving header
+        $stmtUpdateReceiving = $conn->prepare(
+            "UPDATE itemReceiving 
+             SET itrCustomer=?, itrReferalCode=?, itrStorage=?, itrRemarks=?, itrEntryDate=? 
+             WHERE itrID=?"
+        );
+        $stmtUpdateReceiving->execute([$personal, $referalCode, $storage, $remarks, $entryDate, $id]);
+
+        // 2) Update each item
+        $stmtAddItem = $conn->prepare(
+            "UPDATE items 
+             SET itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, 
+                 itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, 
+                 itemQty=?, itemQtyPerPeice=?, itemUpdatedAt=NOW() 
+             WHERE itemID=?"
+        );
 
         foreach ($items as $item){
-            $itemID = $item['itemID'];
-            $Name = $item['itemName'];
-            $description = $item['itemDescription'];
-            $unit = $item['itemUnit'];
-            $lenght = $item['itemLength'];
-            $height = $item['itemHeight'];
-            $width = $item['itemWidth'];
-            $weight = $item['itemWeight'];
-            $category = $item['itemCategory'];
-            $qty = $item['itemQty'];
-            $qtyPerPeice = $item['itemQtyPerPeice'];
+            if (empty($item['itemID'])) {
+                throw new \RuntimeException("Item missing itemID during update");
+            }
 
-            $stmtAddItem = $conn->prepare("UPDATE items set itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, 
-            itemCategory=?, itemQty=?, itemQtyPerPeice=?, itemUpdatedAt= now() where itemID = ?");
-            $stmtAddItem->execute([$receivingNo, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $itemID]);
+            $itemID      = $item['itemID'];
+            $Name        = $item['itemName']         ?? null;
+            $description = $item['itemDescription']  ?? null;
+            $unit        = $item['itemUnit']         ?? null;
+            $length      = $item['itemLength']       ?? null;
+            $height      = $item['itemHeight']       ?? null;
+            $width       = $item['itemWidth']        ?? null;
+            $weight      = $item['itemWeight']       ?? null;
+            $qty         = $item['itemQty']          ?? null;
+            $qtyPerPeice = $item['itemQtyPerPeice']  ?? null;
 
+            $stmtAddItem->execute([
+                $id,
+                $Name, $description, $unit,
+                $length, $height, $width, $weight,
+                $qty, $qtyPerPeice, $itemID
+            ]);
         }
-        if ($conn->inTransaction()) {
-            $conn->commit();
-            $value->generateUserActivityLog(
-                $user,
-                "Items Updated",
-                "Receiving ID: $receivingNo, From Customer ID: $personal, By Referal Code: $referalCode"
-            );
-        }
+
+        $conn->commit();
+
+        $value->generateUserActivityLog(
+            $user,
+            "Items Updated",
+            "Receiving ID: $id, From Customer ID: $personal, By Referal Code: $referalCode"
+        );
 
         echo json_encode([
-            "msg" => "success",
-            "data" => $data
+            "msg"  => "success",
+            "data" => array_merge($data, ["itrID" => (int)$id])
         ]);
 
     } catch (\Throwable $th) {
-        // Rollback if transaction is still active
         if ($conn->inTransaction()) {
             $conn->rollBack();
         }
+        http_response_code(500);
         echo json_encode([
             'msg'   => 'failed',
             'error' => $th->getMessage(),
