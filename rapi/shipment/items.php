@@ -44,13 +44,13 @@ function getReceivingWithItems($id){
             case when shiID is null then 'Godown' else s.shpContainerNo end as Status
             from items i
         left join shippingItems si on si.shiItem = i.itemID
-        left join shippings s on s.shpID = si.shiShippingID where itemHeader = ?");
+        left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
 
         $stmtGetReceivings = $conn->prepare("SELECT itrID as receivingNo, perID, concat(p.perName, ' ', p.perLastName) as fullName, 
             case when itrReferalCode is null or itrReferalCode ='' then p.perCode else itrReferalCode end as customerCode, s.stgName, r.itrRemarks
             from itemReceiving r
             join personal p on p.perID = r.itrCustomer
-            join storages s on s.stgID = r.itrStorage where itrID = ?");
+            join storages s on s.stgID = r.itrStorage where r.itrID = ?");
         $stmtGetReceivings->execute([$id]);
         $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
 
