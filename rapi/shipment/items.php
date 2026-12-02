@@ -167,7 +167,7 @@ function updateItem(){
     }
 
     $user = $data['user'];
-    $id = $data['itrID']
+    $id = $data['itrID'];
     $personal = $data['itrCustomer'];
     $referalCode = $data['itrReferalCode'];
     $storage = $data['itrStorage'];
