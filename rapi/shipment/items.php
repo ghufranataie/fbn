@@ -312,7 +312,7 @@ function deleteItem(){
 
         echo json_encode([
             "msg"  => "success",
-            "data" => ["itemID" => (int)$id]
+            "itemID" => (int)$id
         ]);
 
     } catch (\Throwable $th) {
