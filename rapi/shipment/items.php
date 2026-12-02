@@ -39,10 +39,15 @@ function getItem(){
     global $conn, $value;
 
     try {
-        $stmtGetReceivings = $conn->prepare("SELECT * from itemReceiving order by itrID DESC");
-        $stmtGetReceivings->execute();
-        $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
-
+        if(isset($_GET['id'])){
+            $stmtGetReceivings = $conn->prepare("SELECT * from itemReceiving where itrID = ?");
+            $stmtGetReceivings->execute([$_GET['id']]);
+            $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
+        }else{
+            $stmtGetReceivings = $conn->prepare("SELECT * from itemReceiving order by itrID DESC");
+            $stmtGetReceivings->execute();
+            $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
+        }
         foreach($receivings as &$receiving){
             $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
