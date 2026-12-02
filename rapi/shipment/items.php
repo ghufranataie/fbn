@@ -45,7 +45,10 @@ function getItem(){
             from items i where itemHeader = ?");
 
         if(isset($_GET['id'])){
-            $stmtGetReceivings = $conn->prepare("SELECT * from itemReceiving where itrID = ?");
+            $stmtGetReceivings = $conn->prepare("SELECT itrID as receivingNo, perID, concat(p.perName, ' ', p.perLastName) as fullName,  case when itrReferalCode is null or itrReferalCode ='' then p.perCode else itrReferalCode end as customerCode, s.stgName
+                from itemReceiving r
+                join personal p on p.perID = r.itrCustomer
+                join storages s on s.stgID = r.itrStorage where itrID = ?");
             $stmtGetReceivings->execute([$_GET['id']]);
             $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
 
@@ -54,7 +57,10 @@ function getItem(){
             echo json_encode($receivings);
         
         }else{
-            $stmtGetReceivings = $conn->prepare("SELECT * from itemReceiving order by itrID DESC");
+            $stmtGetReceivings = $conn->prepare("SELECT itrID as receivingNo, perID, concat(p.perName, ' ', p.perLastName) as fullName,  case when itrReferalCode is null or itrReferalCode ='' then p.perCode else itrReferalCode end as customerCode, s.stgName
+                from itemReceiving r
+                join personal p on p.perID = r.itrCustomer
+                join storages s on s.stgID = r.itrStorage order by itrID DESC");
             $stmtGetReceivings->execute();
             $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
