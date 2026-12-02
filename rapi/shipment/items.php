@@ -44,7 +44,10 @@ function getItem(){
         $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
         foreach($receivings as &$receiving){
-            $stmtGetItems = $conn->prepare("SELECT * from items where itemHeader = ?");
+            $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
+                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
+                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM'
+                from items where itemHeader = ?");
             $stmtGetItems->execute([$receiving['itrID']]);
             $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
         }
