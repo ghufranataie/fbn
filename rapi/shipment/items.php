@@ -264,6 +264,58 @@ function updateItem(){
     }
 }
 
+function deleteItem(){
+    global $conn, $value;
+    
+    $data = json_decode(file_get_contents("php://input"), true);
+    
+    if (!is_array($data)) {
+        http_response_code(400);
+        echo json_encode(["msg" => "failed", "error" => "Invalid or missing JSON body"]);
+        return;
+    }
 
+    $user = $data['user'] ?? null;
+    $id   = $data['itemID'] ?? null;
+
+    if (!$id) {
+        http_response_code(400);
+        echo json_encode(["msg" => "failed", "error" => "item ID is required"]);
+        return;
+    }
+
+    try {
+        $conn->beginTransaction();
+
+        // Delete items associated with the receiving
+        $stmtDeleteItems = $conn->prepare("DELETE FROM items WHERE itemID=?");
+        $stmtDeleteItems->execute([$id]);
+
+        $conn->commit();
+
+        $value->generateUserActivityLog(
+            $user,
+            "Items Deleted",
+            "Item ID: $id"
+        );
+
+        echo json_encode([
+            "msg"  => "success",
+            "data" => ["itemID" => (int)$id]
+        ]);
+
+    } catch (\Throwable $th) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+        http_response_code(500);
+        echo json_encode([
+            'msg'   => 'failed',
+            'error' => $th->getMessage(),
+            'line'  => $th->getLine(),
+            'file'  => $th->getFile(),
+        ], JSON_PRETTY_PRINT);
+    }
+}
 
 ?>
