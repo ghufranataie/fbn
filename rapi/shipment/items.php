@@ -46,8 +46,8 @@ function getReceivingWithItems($id){
         left join shippingItems si on si.shiItem = i.itemID
         left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
 
-        $stmtGetReceivings = $conn->prepare("SELECT itrID as receivingNo, perID, concat(p.perName, ' ', p.perLastName) as fullName, 
-            case when itrReferalCode is null or itrReferalCode ='' then p.perCode else itrReferalCode end as customerCode, s.stgName, r.itrRemarks
+        $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName, 
+            case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName, r.itrRemarks
             from itemReceiving r
             join personal p on p.perID = r.itrCustomer
             join storages s on s.stgID = r.itrStorage where r.itrID = ?");
@@ -74,16 +74,16 @@ function getItem(){
         $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
-            case when shiID is null then 'Godown' else s.shpContainerNo end as Status
+            case when si.shiID is null then 'Godown' else s.shpContainerNo end as Status
             from items i
         left join shippingItems si on si.shiItem = i.itemID
-        left join shippings s on s.shpID = si.shiShippingID where itemHeader = ?");
+        left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
 
         if(isset($_GET['id'])){
-            $stmtGetReceivings = $conn->prepare("SELECT itrID as receivingNo, perID, concat(p.perName, ' ', p.perLastName) as fullName,  case when itrReferalCode is null or itrReferalCode ='' then p.perCode else itrReferalCode end as customerCode, s.stgName
+            $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, r.perID, concat(p.perName, ' ', p.perLastName) as fullName,  case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName
                 from itemReceiving r
                 join personal p on p.perID = r.itrCustomer
-                join storages s on s.stgID = r.itrStorage where itrID = ?");
+                join storages s on s.stgID = r.itrStorage where r.itrID = ?");
             $stmtGetReceivings->execute([$_GET['id']]);
             $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
 
@@ -92,10 +92,10 @@ function getItem(){
             return $receivings;
         
         }else{
-            $stmtGetReceivings = $conn->prepare("SELECT itrID as receivingNo, perID, concat(p.perName, ' ', p.perLastName) as fullName,  case when itrReferalCode is null or itrReferalCode ='' then p.perCode else itrReferalCode end as customerCode, s.stgName
+            $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, r.perID, concat(p.perName, ' ', p.perLastName) as fullName,  case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName
                 from itemReceiving r
                 join personal p on p.perID = r.itrCustomer
-                join storages s on s.stgID = r.itrStorage order by itrID DESC");
+                join storages s on s.stgID = r.itrStorage order by r.itrID DESC");
             $stmtGetReceivings->execute();
             $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
