@@ -192,8 +192,8 @@ function updateItem(){
         );
         $stmtUpdateReceiving->execute([$personal, $referalCode, $storage, $remarks, $entryDate, $id]);
 
-        // 2) Update each item
-        $stmtAddItem = $conn->prepare(
+        // 2) Existing rows → UPDATE
+        $stmtUpdateItem = $conn->prepare(
             "UPDATE items 
              SET itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, 
                  itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, 
@@ -201,12 +201,15 @@ function updateItem(){
              WHERE itemID=?"
         );
 
-        foreach ($items as $item){
-            if (empty($item['itemID'])) {
-                throw new \RuntimeException("Item missing itemID during update");
-            }
+        // 3) New rows (no itemID) → INSERT
+        $stmtInsertItem = $conn->prepare(
+            "INSERT INTO items 
+                (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight,
+                 itemWidth, itemWeight, itemQty, itemQtyPerPeice, itemEntryDate, itemUpdatedAt)
+             VALUES (?,?,?,?,?,?,?,?,?,?,NOW(),NOW())"
+        );
 
-            $itemID      = $item['itemID'];
+        foreach ($items as $item){
             $Name        = $item['itemName']         ?? null;
             $description = $item['itemDescription']  ?? null;
             $unit        = $item['itemUnit']         ?? null;
@@ -217,12 +220,21 @@ function updateItem(){
             $qty         = $item['itemQty']          ?? null;
             $qtyPerPeice = $item['itemQtyPerPeice']  ?? null;
 
-            $stmtAddItem->execute([
+            $common = [
                 $id,
                 $Name, $description, $unit,
                 $length, $height, $width, $weight,
-                $qty, $qtyPerPeice, $itemID
-            ]);
+                $qty, $qtyPerPeice,
+            ];
+
+            if (empty($item['itemID'])) {
+                // New item added during edit
+                $stmtInsertItem->execute($common);
+            } else {
+                // Existing item
+                $common[] = $item['itemID'];
+                $stmtUpdateItem->execute($common);
+            }
         }
 
         $conn->commit();
