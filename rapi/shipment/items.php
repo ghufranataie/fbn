@@ -287,6 +287,17 @@ function deleteItem(){
     try {
         $conn->beginTransaction();
 
+        // Check if the item is in transportation or shipping container
+        $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem=?");
+        $stmtCheckItem->execute([$id]);
+        $itemInShipping = $stmtCheckItem->fetchColumn();
+
+        if ($itemInShipping > 0) {
+            http_response_code(400);
+            echo json_encode(["msg" => "failed", "error" => "Item is in a shipping container and cannot be deleted"]);
+            return;
+        }
+
         // Delete items associated with the receiving
         $stmtDeleteItems = $conn->prepare("DELETE FROM items WHERE itemID=?");
         $stmtDeleteItems->execute([$id]);
