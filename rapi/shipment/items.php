@@ -34,6 +34,39 @@ switch ($request_method) {
         break;
 }
 
+function getReceivingWithItems($id){
+    global $conn;
+    try {
+
+        $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
+            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
+            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
+            case when shiID is null then 'Godown' else s.shpContainerNo end as Status
+            from items i
+        left join shippingItems si on si.shiItem = i.itemID
+        left join shippings s on s.shpID = si.shiShippingID where itemHeader = ?");
+
+        $stmtGetReceivings = $conn->prepare("SELECT itrID as receivingNo, perID, concat(p.perName, ' ', p.perLastName) as fullName,  case when itrReferalCode is null or itrReferalCode ='' then p.perCode else itrReferalCode end as customerCode, s.stgName
+            from itemReceiving r
+            join personal p on p.perID = r.itrCustomer
+            join storages s on s.stgID = r.itrStorage where itrID = ?");
+        $stmtGetReceivings->execute([$_GET['id']]);
+        $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
+
+        $stmtGetItems->execute([$_GET['id']]);
+        $receivings['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
+        echo json_encode($receivings);
+    
+    } catch (\Throwable $th) {
+        //throw $th;
+        echo json_encode([
+            'msg'   => 'failed',
+            'error' => $th->getMessage(),
+            'line'  => $th->getLine(),
+            'file'  => $th->getFile(),
+        ], JSON_PRETTY_PRINT);
+    }
+}
 
 function getItem(){
     global $conn, $value;
@@ -135,10 +168,11 @@ function addItem(){
                 "Receiving ID: $receivingNo, From Customer ID: $personal, By Referal Code: $referalCode"
             );
         }
+        $addResult = getReceivingWithItems($receivingNo);
 
         echo json_encode([
             "msg" => "success",
-            "data" => $data
+            "data" => $addResult
         ]);
 
     } catch (\Throwable $th) {
