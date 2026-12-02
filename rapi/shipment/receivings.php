@@ -39,6 +39,7 @@ function getReceiving(){
     try {
         $stmt = $conn->prepare("SELECT itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName,
             case when itrReferalCode is null or itrReferalCode ='' then p.perCode else itrReferalCode end as customerCode,
+            it.itrRemarks,
             sum(i.itemQty) as totalQty,
             round(sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*sum(i.itemQty),3) as totalCBM,
             sum(i.itemWeight) as totalWeight
