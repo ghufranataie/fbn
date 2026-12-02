@@ -43,18 +43,26 @@ function getItem(){
         $stmtGetReceivings->execute();
         $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
-        $sql = "SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, itemStorage, 
-            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
-            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM', 
-            case when itemReferalCode is NULL then p.perCode else i.itemReferalCode end as 'customerCode',
-            CONCAT(p.perName, ' ', p.perLastName) as 'fullName',
-            s.stgName as Godown
-            from items i
-            join personal p on p.perID = i.itemBelongTo
-            join storages s on s.stgID = i.itemStorage";
-        $stmt = $conn->prepare($sql);
-        $stmt->execute();
-        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC), JSON_PRETTY_PRINT);
+        foreach($receivings as $receiving){
+            $stmtGetItems = $conn->prepare("SELECT * from items where itemHeader = ?");
+            $stmtGetItems->execute([$receiving['itrID']]);
+            $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
+        }
+        unset($receiving);
+        echo json_encode($receivings);
+
+        // $sql = "SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, itemStorage, 
+        //     round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
+        //     round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM', 
+        //     case when itemReferalCode is NULL then p.perCode else i.itemReferalCode end as 'customerCode',
+        //     CONCAT(p.perName, ' ', p.perLastName) as 'fullName',
+        //     s.stgName as Godown
+        //     from items i
+        //     join personal p on p.perID = i.itemBelongTo
+        //     join storages s on s.stgID = i.itemStorage";
+        // $stmt = $conn->prepare($sql);
+        // $stmt->execute();
+        // echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC), JSON_PRETTY_PRINT);
     
     } catch (\Throwable $th) {
         //throw $th;
