@@ -37,7 +37,6 @@ switch ($request_method) {
 
 function getItem(){
     global $conn, $value;
-
     try {
         $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
@@ -74,22 +73,6 @@ function getItem(){
             unset($receiving);
             echo json_encode($receivings);
         }
-        
-        
-
-        // $sql = "SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, itemStorage, 
-        //     round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
-        //     round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM', 
-        //     case when itemReferalCode is NULL then p.perCode else i.itemReferalCode end as 'customerCode',
-        //     CONCAT(p.perName, ' ', p.perLastName) as 'fullName',
-        //     s.stgName as Godown
-        //     from items i
-        //     join personal p on p.perID = i.itemBelongTo
-        //     join storages s on s.stgID = i.itemStorage";
-        // $stmt = $conn->prepare($sql);
-        // $stmt->execute();
-        // echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC), JSON_PRETTY_PRINT);
-    
     } catch (\Throwable $th) {
         //throw $th;
         echo json_encode([
@@ -149,6 +132,77 @@ function addItem(){
             $value->generateUserActivityLog(
                 $user,
                 "Items Add",
+                "Receiving ID: $receivingNo, From Customer ID: $personal, By Referal Code: $referalCode"
+            );
+        }
+
+        echo json_encode([
+            "msg" => "success",
+            "data" => $data
+        ]);
+
+    } catch (\Throwable $th) {
+        // Rollback if transaction is still active
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+        echo json_encode([
+            'msg'   => 'failed',
+            'error' => $th->getMessage(),
+            'line'  => $th->getLine(),
+            'file'  => $th->getFile(),
+        ], JSON_PRETTY_PRINT);
+    }
+}
+
+function updateItem(){
+    global $conn, $value;
+    
+    $data = json_decode(file_get_contents("php://input"), true);
+    
+    if (!is_array($data)) {
+        http_response_code(400);
+        echo json_encode(["msg" => "failed", "error" => "Invalid or missing JSON body"]);
+        return;
+    }
+
+    $user = $data['user'];
+    $id = $data['itrID']
+    $personal = $data['itrCustomer'];
+    $referalCode = $data['itrReferalCode'];
+    $storage = $data['itrStorage'];
+    $remarks = $data['irtRemarks'];
+    $entryDate = $data['itrEntryDate'];
+    $items = $data['items'];
+
+    try {
+        $conn->beginTransaction();
+        $stmtAddReceiving = $conn->prepare("UPDATE itemReceiving set itrCustomer=?, itrReferalCode=?, itrStorage=?, itrRemarks=?, itrEntryDate=? where itrID=?");
+        $stmtAddReceiving->execute([$personal, $referalCode, $storage, $remarks, $entryDate, $id]);
+
+        foreach ($items as $item){
+            $itemID = $item['itemID'];
+            $Name = $item['itemName'];
+            $description = $item['itemDescription'];
+            $unit = $item['itemUnit'];
+            $lenght = $item['itemLength'];
+            $height = $item['itemHeight'];
+            $width = $item['itemWidth'];
+            $weight = $item['itemWeight'];
+            $category = $item['itemCategory'];
+            $qty = $item['itemQty'];
+            $qtyPerPeice = $item['itemQtyPerPeice'];
+
+            $stmtAddItem = $conn->prepare("UPDATE items set itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, 
+            itemCategory=?, itemQty=?, itemQtyPerPeice=?, itemUpdatedAt= now() where itemID = ?");
+            $stmtAddItem->execute([$receivingNo, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $itemID]);
+
+        }
+        if ($conn->inTransaction()) {
+            $conn->commit();
+            $value->generateUserActivityLog(
+                $user,
+                "Items Updated",
                 "Receiving ID: $receivingNo, From Customer ID: $personal, By Referal Code: $referalCode"
             );
         }
