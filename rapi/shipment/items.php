@@ -294,7 +294,7 @@ function deleteItem(){
 
         if ($itemInShipping > 0) {
             http_response_code(400);
-            echo json_encode(["msg" => "failed", "error" => "Item is in a shipping container and cannot be deleted"]);
+            echo json_encode(["msg" => "onboard", "error" => "Item is in a shipping container and cannot be deleted"]);
             return;
         }
 
