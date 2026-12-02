@@ -43,7 +43,7 @@ function getItem(){
         $stmtGetReceivings->execute();
         $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
-        foreach($receivings as $receiving){
+        foreach($receivings as &$receiving){
             $stmtGetItems = $conn->prepare("SELECT * from items where itemHeader = ?");
             $stmtGetItems->execute([$receiving['itrID']]);
             $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
