@@ -39,7 +39,7 @@ function getItem(){
     global $conn, $value;
 
     try {
-        $stmtGetReceivings = $conn->prepare("SELECT * from itemReceiving");
+        $stmtGetReceivings = $conn->prepare("SELECT * from itemReceiving order by itrID DESC");
         $stmtGetReceivings->execute();
         $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
