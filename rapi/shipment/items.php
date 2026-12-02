@@ -47,14 +47,14 @@ function getReceivingWithItems($id){
         left join shippings s on s.shpID = si.shiShippingID where itemHeader = ?");
 
         $stmtGetReceivings = $conn->prepare("SELECT itrID as receivingNo, perID, concat(p.perName, ' ', p.perLastName) as fullName, 
-        case when itrReferalCode is null or itrReferalCode ='' then p.perCode else itrReferalCode end as customerCode, s.stgName, r.itrRemarks
+            case when itrReferalCode is null or itrReferalCode ='' then p.perCode else itrReferalCode end as customerCode, s.stgName, r.itrRemarks
             from itemReceiving r
             join personal p on p.perID = r.itrCustomer
             join storages s on s.stgID = r.itrStorage where itrID = ?");
-        $stmtGetReceivings->execute($id);
+        $stmtGetReceivings->execute([$id]);
         $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
 
-        $stmtGetItems->execute($id);
+        $stmtGetItems->execute([$id]);
         $receivings['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
         return $receivings;
     } catch (\Throwable $th) {
