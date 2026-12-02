@@ -80,7 +80,7 @@ function getItem(){
         left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
 
         if(isset($_GET['id'])){
-            $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, r.perID, concat(p.perName, ' ', p.perLastName) as fullName,  case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName
+            $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName,  case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName
                 from itemReceiving r
                 join personal p on p.perID = r.itrCustomer
                 join storages s on s.stgID = r.itrStorage where r.itrID = ?");
