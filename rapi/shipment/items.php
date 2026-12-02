@@ -50,10 +50,10 @@ function getReceivingWithItems($id){
             from itemReceiving r
             join personal p on p.perID = r.itrCustomer
             join storages s on s.stgID = r.itrStorage where itrID = ?");
-        $stmtGetReceivings->execute([$id]);
+        $stmtGetReceivings->execute($id);
         $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
 
-        $stmtGetItems->execute([$id]);
+        $stmtGetItems->execute($id);
         $receivings['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
         return $receivings;
     } catch (\Throwable $th) {
