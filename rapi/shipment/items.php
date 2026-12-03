@@ -265,8 +265,7 @@ function updateItem(){
         $stmtInsertItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemQty, itemQtyPerPeice, itemEntryDate, itemUpdatedAt)
              VALUES (?,?,?,?,?,?,?,?,?,?,NOW(),NOW())");
 
-        
-        foreach ($items as $item) {
+        foreach ($items as $item){
             $Name        = $item['itemName']         ?? null;
             $description = $item['itemDescription']  ?? null;
             $unit        = $item['itemUnit']         ?? null;
@@ -281,84 +280,52 @@ function updateItem(){
                 $id,
                 $Name, $description, $unit,
                 $length, $height, $width, $weight,
-                $qty, $qtyPerPeice
+                $qty, $qtyPerPeice,
             ];
 
             if (empty($item['itemID'])) {
-
-                // New item - Insert directly
+                // New item added during edit
                 $stmtInsertItem->execute($common);
+            }
+        }
 
-            } else {
+        foreach ($items as $item){
+            $Name        = $item['itemName']         ?? null;
+            $description = $item['itemDescription']  ?? null;
+            $unit        = $item['itemUnit']         ?? null;
+            $length      = $item['itemLength']       ?? null;
+            $height      = $item['itemHeight']       ?? null;
+            $width       = $item['itemWidth']        ?? null;
+            $weight      = $item['itemWeight']       ?? null;
+            $qty         = $item['itemQty']          ?? null;
+            $qtyPerPeice = $item['itemQtyPerPeice']  ?? null;
 
-                // Existing item - Check shipping status
+            $common = [
+                $id,
+                $Name, $description, $unit,
+                $length, $height, $width, $weight,
+                $qty, $qtyPerPeice,
+            ];
+
+            if (!empty($item['itemID'])) {
                 $itemID = (int)$item['itemID'];
 
-                $stmtCheckItem = $conn->prepare("
-                    SELECT COUNT(*)
-                    FROM shippingItems
-                    WHERE shiItem = ?
-                ");
-
+                // Check if the item is in transportation or shipping container
+                $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem=?");
                 $stmtCheckItem->execute([$itemID]);
-
                 $itemInShipping = $stmtCheckItem->fetchColumn();
 
                 if ($itemInShipping > 0) {
-
                     throw new Exception(
                         "Item ID $itemID is in a shipping container and cannot be updated."
                     );
                 }
 
-                // Update existing item
-                $common[] = $itemID;
-
+                // Existing item
+                $common[] = $item['itemID'];
                 $stmtUpdateItem->execute($common);
             }
         }
-
-        // foreach ($items as $item){
-        //     $Name        = $item['itemName']         ?? null;
-        //     $description = $item['itemDescription']  ?? null;
-        //     $unit        = $item['itemUnit']         ?? null;
-        //     $length      = $item['itemLength']       ?? null;
-        //     $height      = $item['itemHeight']       ?? null;
-        //     $width       = $item['itemWidth']        ?? null;
-        //     $weight      = $item['itemWeight']       ?? null;
-        //     $qty         = $item['itemQty']          ?? null;
-        //     $qtyPerPeice = $item['itemQtyPerPeice']  ?? null;
-
-        //     $common = [
-        //         $id,
-        //         $Name, $description, $unit,
-        //         $length, $height, $width, $weight,
-        //         $qty, $qtyPerPeice,
-        //     ];
-
-        //     if (empty($item['itemID'])) {
-        //         // New item added during edit
-        //         $stmtInsertItem->execute($common);
-        //     } else {
-
-        //         $itemID = (int)$item['itemID'];
-
-        //         // Check if the item is in transportation or shipping container
-        //         $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem=?");
-        //         $stmtCheckItem->execute([$itemID]);
-        //         $itemInShipping = $stmtCheckItem->fetchColumn();
-
-        //         if ($itemInShipping > 0) {
-        //             http_response_code(400);
-        //             echo json_encode(["msg" => "onboard", "error" => "Item is in a shipping container and cannot be Updated"]);
-        //             return;
-        //         }
-
-        //         // Existing item
-        //         $common[] = $item['itemID'];
-        //         $stmtUpdateItem->execute($common);
-        //     }
-        // }
 
         $conn->commit();
 
