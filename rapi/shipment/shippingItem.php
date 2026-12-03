@@ -70,7 +70,7 @@ function getItem() {
         round((i.itemLength*i.itemHeight*i.itemWidth)/1000000,3) as unitCBM,
         round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,3) as totalCBM,
         si.shiTotalWeightPrice, si.shiTotalCBMPrice, si.shiExtraCharges,
-        case when si.shiTotalCBMPrice>0 then si.shiTotalCBMPrice else si.shiTotalWeightPrice end as totalRent,
+        case when si.shiTotalCBMPrice>0 then si.shiTotalCBMPrice+si.shiExtraCharges else si.shiTotalWeightPrice+si.shiExtraCharges end as totalRent,
         si.shiPayReference, sp.sPayTrnReference, sp.sPayAccount, si.shiStatus
     from shippingItems si
     join items i on i.itemID = si.shiItem
@@ -95,7 +95,7 @@ function addItem() {
 
     $user               = $data['user']   ?? null;
     $shpID              = $data['shpID']   ?? null;
-    $itemDescription    = $data['itemDescription']   ?? null;
+    $itemID             = $data['itemID']   ?? null;
     $account            = $data['accountNo']   ?? null;
     $qty                = $data['qty']    ?? null;
     $cbm                = $data['cbm']    ?? null;
