@@ -60,7 +60,7 @@ function getItem() {
         ]);
         return;
     }
-    $shpID = $result['shpId'];
+    $shpID = $result['shpID'];
     
     $stmtContItems = $conn->prepare("SELECT	si.shiID, si.shiShippingID, si.shiItem, 
         p.perID, concat(p.perName, ' ', p.perLastName) as fullName, p.perPhone,
