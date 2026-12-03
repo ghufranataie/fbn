@@ -842,6 +842,7 @@ CREATE TABLE shippingPayments (
   sPayID int(11) AUTO_INCREMENT PRIMARY KEY,
   sPayShipping int(11) NOT NULL,
   sPayTrnReference varchar(19) NOT NULL,
+  sPayAccount int(11) NOT NULL,
   sPayType enum('in', 'out')
 ) ENGINE=InnoDB;
 
@@ -859,6 +860,7 @@ ALTER TABLE shippingItems ADD FOREIGN KEY (shiCustomerAC) REFERENCES accounts (a
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiPayReference) REFERENCES shippingPayments (sPayID);
 ALTER TABLE shippingPayments ADD FOREIGN KEY (sPayShipping) REFERENCES shippings (shpID);
 ALTER TABLE shippingPayments ADD FOREIGN KEY (sPayTrnReference) REFERENCES transactions (trnReference);
+ALTER TABLE shippingPayments ADD FOREIGN KEY (sPayAccount) REFERENCES accounts (accNumber);
 
 ALTER TABLE companyProfile ADD FOREIGN KEY (comAddress)  REFERENCES address  (addID);
 ALTER TABLE companyProfile ADD FOREIGN KEY (comLocalCcy) REFERENCES currency (ccyCode);
