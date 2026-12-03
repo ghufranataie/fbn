@@ -62,10 +62,11 @@ function getItem() {
     }
     $shpID = $result['shpID'];
     
-    $stmtContItems = $conn->prepare("SELECT	si.shiID, si.shiItem, 
+    $stmtContItems = $conn->prepare("SELECT	si.shiID, si.shiShippingID, si.shiItem, 
         p.perID, concat(p.perName, ' ', p.perLastName) as fullName, p.perPhone,
         case when ir.itrReferalCode is null or ir.itrReferalCode ='' then p.perCode else ir.itrReferalCode end as customerCode,
-        i.itemName, i.itemDescription, i.itemUnit, i.itemQty,
+        i.itemName, i.itemDescription, i.itemUnit, i.itemQty,i.itemWeight,
+        round(i.itemWeight/((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as weightAvg,
         round((i.itemLength*i.itemHeight*i.itemWidth)/1000000,3) as unitCBM,
         round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,3) as totalCBM,
         si.shiTotalWeightPrice, si.shiTotalCBMPrice, si.shiExtraCharges,
