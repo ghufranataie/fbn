@@ -287,6 +287,20 @@ function updateItem(){
                 // New item added during edit
                 $stmtInsertItem->execute($common);
             } else {
+
+            $itemID = (int)$item['itemID'];
+
+                // Check if the item is in transportation or shipping container
+                $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem=?");
+                $stmtCheckItem->execute([$itemID]);
+                $itemInShipping = $stmtCheckItem->fetchColumn();
+
+                if ($itemInShipping > 0) {
+                    http_response_code(400);
+                    echo json_encode(["msg" => "onboard", "error" => "Item is in a shipping container and cannot be Updated"]);
+                    return;
+                }
+
                 // Existing item
                 $common[] = $item['itemID'];
                 $stmtUpdateItem->execute($common);
