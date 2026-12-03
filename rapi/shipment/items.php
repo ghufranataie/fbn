@@ -281,7 +281,7 @@ function updateItem(){
             "Receiving ID: $id, From Customer ID: $personal, By Referal Code: $referalCode"
         );
 
-        $addResult = getReceivingWithItems($receivingNo);
+        $addResult = getReceivingWithItems($id);
 
         echo json_encode([
             "msg"  => "success",
