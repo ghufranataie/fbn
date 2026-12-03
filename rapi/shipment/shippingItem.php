@@ -62,7 +62,7 @@ function getItem() {
     }
     $shpID = $result['shpID'];
     
-    $stmtContItems = $conn->prepare("SELECT	si.shiID, si.shiShippingID, si.shiItem, 
+    $stmtContItems = $conn->prepare("SELECT	si.shiID, si.shiItem, 
         p.perID, concat(p.perName, ' ', p.perLastName) as fullName, p.perPhone,
         case when ir.itrReferalCode is null or ir.itrReferalCode ='' then p.perCode else ir.itrReferalCode end as customerCode,
         i.itemName, i.itemDescription, i.itemUnit, i.itemQty,
