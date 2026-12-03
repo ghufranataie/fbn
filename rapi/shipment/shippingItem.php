@@ -71,8 +71,7 @@ function getItem() {
         round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,3) as totalCBM,
         si.shiTotalWeightPrice, si.shiTotalCBMPrice, si.shiExtraCharges,
         case when si.shiTotalCBMPrice>0 then si.shiTotalCBMPrice else si.shiTotalWeightPrice end as totalRent,
-        si.shiPayReference, sp.sPayTrnReference, 
-        sp.sPayAccount
+        si.shiPayReference, sp.sPayTrnReference, sp.sPayAccount, si.shiStatus
     from shippingItems si
     join items i on i.itemID = si.shiItem
     left join shippingPayments sp on sp.sPayID = si.shiPayReference
