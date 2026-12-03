@@ -236,11 +236,24 @@ function updateItem(){
             }
         }
 
-
         // 4. Delete items removed by user
         $deletedIDs = array_diff($existingIDs, $receivedIDs);
         if (!empty($deletedIDs)) {
+
             $placeholders = implode(',', array_fill(0, count($deletedIDs), '?'));
+
+            // Check if the item is in transportation or shipping container
+            $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem=?");
+            $stmtCheckItem->execute(array_values($deletedIDs));
+            $itemInShipping = $stmtCheckItem->fetchColumn();
+
+            if ($itemInShipping > 0) {
+                http_response_code(400);
+                echo json_encode(["msg" => "onboard", "error" => "One or more Items are in a shipping container and cannot be deleted"]);
+                return;
+            }
+
+            
             $stmtDelete = $conn->prepare("DELETE FROM items WHERE itemHeader = ? AND itemID IN ($placeholders)");
             $stmtDelete->execute(array_merge([$id], array_values($deletedIDs)));
         }
