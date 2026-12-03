@@ -34,39 +34,77 @@ switch ($request_method) {
         break;
 }
 
-function getReceivingWithItems($id){
+
+function getReceivingWithItems($id) {
     global $conn;
+
     try {
+        $stmtGetItems = $conn->prepare("
+            SELECT
+                i.itemID,
+                i.itemName,
+                i.itemDescription,
+                i.itemUnit,
+                i.itemLength,
+                i.itemHeight,
+                i.itemWidth,
+                i.itemWeight,
+                i.itemCategory,
+                i.itemQty,
+                i.itemQtyPerPeice,
+                ROUND(
+                    ((i.itemLength * i.itemHeight * i.itemWidth) / 1000000), 4
+                ) AS CBM,
+                ROUND(
+                    ((i.itemLength * i.itemHeight * i.itemWidth) / 1000000) * i.itemQty, 4
+                ) AS totalCBM,
+                CASE
+                    WHEN si.shiID IS NULL THEN 'Godown'
+                    ELSE s.shpContainerNo
+                END AS Status
+            FROM items i
+            LEFT JOIN shippingItems si ON si.shiItem = i.itemID
+            LEFT JOIN shippings s ON s.shpID = si.shiShippingID
+            WHERE i.itemHeader = ?
+        ");
 
-        $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
-            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
-            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
-            case when shiID is null then 'Godown' else s.shpContainerNo end as Status
-            from items i
-        left join shippingItems si on si.shiItem = i.itemID
-        left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
+        $stmtGetReceiving = $conn->prepare("
+            SELECT
+                r.itrID AS receivingNo,
+                p.perID,
+                CONCAT(p.perName, ' ', p.perLastName) AS fullName,
+                CASE
+                    WHEN r.itrReferalCode IS NULL OR r.itrReferalCode = ''
+                    THEN p.perCode
+                    ELSE r.itrReferalCode
+                END AS customerCode,
+                s.stgName,
+                r.itrRemarks,
+                s.stgID
+            FROM itemReceiving r
+            JOIN personal p ON p.perID = r.itrCustomer
+            JOIN storages s ON s.stgID = r.itrStorage
+            WHERE r.itrID = ?
+        ");
 
-        $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName, 
-            case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName, r.itrRemarks
-            from itemReceiving r
-            join personal p on p.perID = r.itrCustomer
-            join storages s on s.stgID = r.itrStorage where r.itrID = ?");
-        $stmtGetReceivings->execute([$id]);
-        $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
+        $stmtGetReceiving->execute([$id]);
+        $receiving = $stmtGetReceiving->fetch(PDO::FETCH_ASSOC);
+
+        // Receiving header does not exist.
+        if (!$receiving) {
+            return null;
+        }
 
         $stmtGetItems->execute([$id]);
-        $receivings['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
-        return $receivings;
-    } catch (\Throwable $th) {
-        //throw $th;
-        echo json_encode([
-            'msg'   => 'failed',
-            'error' => $th->getMessage(),
-            'line'  => $th->getLine(),
-            'file'  => $th->getFile(),
-        ], JSON_PRETTY_PRINT);
+        $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
+
+        return $receiving;
+
+    } catch (Throwable $th) {
+        throw $th;
     }
 }
+
 
 function getItem(){
     global $conn, $value;
@@ -281,7 +319,11 @@ function updateItem(){
             "Receiving ID: $id, From Customer ID: $personal, By Referal Code: $referalCode"
         );
 
-        $addResult = getReceivingWithItems($receivingNo);
+        $addResult = getReceivingWithItems($id);
+
+        if ($addResult === null) {
+            throw new Exception("Updated receiving record could not be retrieved.");
+        }
 
         echo json_encode([
             "msg"  => "success",
