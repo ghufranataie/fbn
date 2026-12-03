@@ -220,29 +220,37 @@ function updateItem(){
         $conn->beginTransaction();
 
         // 1) Update receiving header
-        $stmtUpdateReceiving = $conn->prepare(
-            "UPDATE itemReceiving 
-             SET itrCustomer=?, itrReferalCode=?, itrStorage=?, itrRemarks=?, itrEntryDate=? 
-             WHERE itrID=?"
-        );
+        $stmtUpdateReceiving = $conn->prepare("UPDATE itemReceiving SET itrCustomer=?, itrReferalCode=?, itrStorage=?, itrRemarks=?, itrEntryDate=? WHERE itrID=?");
         $stmtUpdateReceiving->execute([$personal, $referalCode, $storage, $remarks, $entryDate, $id]);
 
-        // 2) Existing rows → UPDATE
-        $stmtUpdateItem = $conn->prepare(
-            "UPDATE items 
-             SET itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, 
-                 itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, 
-                 itemQty=?, itemQtyPerPeice=?, itemUpdatedAt=NOW() 
-             WHERE itemID=?"
-        );
+        // 2) Fetch existing item IDs for the given receiving ID
+        $stmtExisting = $conn->prepare("SELECT itemID FROM items WHERE itemHeader = ?");
+        $stmtExisting->execute([$id]);
+        $existingIDs = $stmtExisting->fetchAll(PDO::FETCH_COLUMN);
+        
+        // 3. Collect item IDs received from JSON
+        $receivedIDs = [];
+        foreach ($items as $item) {
+            if (!empty($item['itemID'])) {
+                $receivedIDs[] = (int)$item['itemID'];
+            }
+        }
 
-        // 3) New rows (no itemID) → INSERT
-        $stmtInsertItem = $conn->prepare(
-            "INSERT INTO items 
-                (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight,
-                 itemWidth, itemWeight, itemQty, itemQtyPerPeice, itemEntryDate, itemUpdatedAt)
-             VALUES (?,?,?,?,?,?,?,?,?,?,NOW(),NOW())"
-        );
+
+        // 4. Delete items removed by user
+        $deletedIDs = array_diff($existingIDs, $receivedIDs);
+        if (!empty($deletedIDs)) {
+            $placeholders = implode(',', array_fill(0, count($deletedIDs), '?'));
+            $stmtDelete = $conn->prepare("DELETE FROM items WHERE itemHeader = ? AND itemID IN ($placeholders)");
+            $stmtDelete->execute(array_merge([$id], array_values($deletedIDs)));
+        }
+
+        // 5) Prepare statement for updating existing items
+        $stmtUpdateItem = $conn->prepare("UPDATE items  SET itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, itemQty=?, itemQtyPerPeice=?, itemUpdatedAt=NOW() WHERE itemID=?");
+
+        // 6) Prepare statement for inserting new items
+        $stmtInsertItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemQty, itemQtyPerPeice, itemEntryDate, itemUpdatedAt)
+             VALUES (?,?,?,?,?,?,?,?,?,?,NOW(),NOW())");
 
         foreach ($items as $item){
             $Name        = $item['itemName']         ?? null;
