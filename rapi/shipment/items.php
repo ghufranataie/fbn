@@ -243,7 +243,7 @@ function updateItem(){
             $placeholders = implode(',', array_fill(0, count($deletedIDs), '?'));
 
             // Check if the item is in transportation or shipping container
-            $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem=?");
+            $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem IN ($placeholders)");
             $stmtCheckItem->execute(array_values($deletedIDs));
             $itemInShipping = $stmtCheckItem->fetchColumn();
 
