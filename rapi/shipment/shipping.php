@@ -91,7 +91,8 @@ function getContainer() {
     FROM shippings s
     LEFT JOIN shippingItems si ON si.shiShippingID = s.shpID
     LEFT JOIN items i ON i.itemID = si.shiItem
-    LEFT JOIN users u ON u.usrID = s.shpCreatedBy";
+    LEFT JOIN users u ON u.usrID = s.shpCreatedBy
+    GROUP BY s.shpID";
 
     $stmt = $conn->prepare($sql);
     $stmt->execute();
@@ -154,8 +155,8 @@ function addContainer() {
 
         $conn->beginTransaction();
 
-        $stmt = $conn->prepare("INSERT INTO shippings (shpPortName, shpContainerNo, shpSequenceNo, shpLoadingDate, shpUnloadingDate, shpDescription, shpCreatedBy, shpStatus) VALUES (?,?,?,?,?,?,?,?)");
-        $stmt->execute([$portName, $containerNo, $sequenceNo, $loadingDate, $unloadingDate, $description, $usrID, $status]);
+        $stmt = $conn->prepare("INSERT INTO shippings (shpPortName, shpContainerNo, shpSequenceNo, shpLoadingDate, shpUnloadingDate, shpDescription, shpCreatedBy, shpUpdatedAt, shpStatus) VALUES (?,?,?,?,?,?,?,?)");
+        $stmt->execute([$portName, $containerNo, $sequenceNo, $loadingDate, $unloadingDate, $description, $usrID, now(), $status]);
         $newShpId = (int)$conn->lastInsertId();
 
         $conn->commit();
