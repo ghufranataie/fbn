@@ -194,7 +194,7 @@ function updateContainer() {
         return;
     }
 
-    $shpID        = isset($data['shpId']) ? (int)$data['shpId'] : 0;
+    $shpID        = $data['shpId'] ?? 0;
     $user         = $data['user']         ?? null;
     $portName     = $data['portName']     ?? null;
     $containerNo  = $data['containerNo']  ?? null;
@@ -205,56 +205,44 @@ function updateContainer() {
     $status       = $data['status']       ?? null;
 
     try {
-        // Build dynamic SET clause (only update provided fields)
-        $fields = [];
-        $params = [':shpID' => $shpId];
-
-        if ($portName !== null)      { $fields[] = 'portName = :portName';         $params[':portName']     = $portName; }
-        if ($containerNo !== null)   { $fields[] = 'containerNo = :containerNo';   $params[':containerNo']  = $containerNo; }
-        if ($sequenceNo !== null)    { $fields[] = 'sequenceNo = :sequenceNo';     $params[':sequenceNo']   = $sequenceNo; }
-        if ($loadingDate !== null)   { $fields[] = 'loadingDate = :loadingDate';   $params[':loadingDate']  = $loadingDate; }
-        if ($unloadingDate !== null) { $fields[] = 'unloadingDate = :unloadingDate'; $params[':unloadingDate'] = $unloadingDate; }
-        if ($description !== null)   { $fields[] = 'description = :description';   $params[':description']  = $description; }
-        if ($status !== null)        { $fields[] = 'status = :status';             $params[':status']       = $status; }
-
-        if (empty($fields)) {
-            echo json_encode(["msg" => "failed", "error" => "no_fields_to_update"], JSON_PRETTY_PRINT);
-            return;
-        }
-
         $conn->beginTransaction();
 
-        $sql = "UPDATE shippings SET " . implode(', ', $fields) . " WHERE shpID = :shpID";
+        $sql = "UPDATE shippings SET  shpPortName=?, shpContainerNo=?, shpSequenceNo=?, shpLoadingDate=?, shpUnloadingDate=?, shpDescription=?, shpStatus=?, shpUpdatedAt=NOW() WHERE shpID=?";
         $stmt = $conn->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute([$portName, $containerNo, $sequenceNo, $loadingDate, $unloadingDate, $description, $status, $shpID]);
 
-        // If containerNo or sequenceNo changed, refresh all related narrations
-        if ($containerNo !== null || $sequenceNo !== null) {
-            $value->refreshContainerNarrations($shpID);
-        }
+        // check if shipping have items
+        $stmtCheckItems = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiShippingID = ?");
+        $stmtCheckItems->execute([$shpID]);
+        $itemCount = (int)$stmtCheckItems->fetchColumn();
 
-        $stmtDistinctAccounts = $conn->prepare("SELECT distinct accountNo, sp.sPayID, sp.sPayTrnReference from shipmentItemsTbl si join shippingPayments sp on si.payReference = sp.sPayId WHERE si.shpId = ?");
-        $stmtDistinctAccounts->execute([$shpId]);
-        $distinctResult = $stmtDistinctAccounts->fetchAll(PDO::FETCH_ASSOC);
-        foreach ($distinctResult as $account) {
-            $trnRef = $account['sPayTrnReference'];
-            $accountNo = $account['accountNo'];
-            $narration = generateTrnNarration($shpId, $accountNo);
-            $stmtUpdateTrnDetails = $conn->prepare("UPDATE trnDetails SET trdNarration = ? where trdReference = ?");
-            $stmtUpdateTrnDetails->execute([$narration, $trnRef]);
+        if( $itemCount > 0){
+
+            $stmtPayDetails = $conn->prepare("SELECT * FROM shippingPayments WHERE sPayShipping = ?");
+            $stmtPayDetails->execute([$shpID]);
+            $paymentDetails = $stmtPayDetails->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach($paymentDetails as $payment){
+                $trnRef = $payment['sPayTrnReference'];
+                $accountNo = $payment['sPayAccountNo'];
+                $narration = generateTrnNarration($shpID, $accountNo);
+
+                $stmtUpdatePayment = $conn->prepare("UPDATE trnDetails SET trdNarration = ? WHERE trdReference = ?");
+                $stmtUpdatePayment->execute([$narration, $trnRef]);
+            }
         }
 
         $conn->commit();
 
         $value->generateUserActivityLog(
             $user,
-            "TRPT",
-            "Updated shipment container #$shpId"
+            "TRPT Updated",
+            "Updated shipment container #$shpID"
         );
 
         echo json_encode([
             "msg"   => "success",
-            "shpId" => $shpId
+            "shpID" => $shpID
         ], JSON_PRETTY_PRINT);
 
     } catch (\Throwable $th) {
@@ -363,7 +351,7 @@ function deleteContainer() {
 
 function generateTrnNarration($shiID, $account){
     global $conn;
-    $stmtShipping = $conn->prepare("SELECT containerNo as 'Cont No', sequenceNo as 'Sq No' from shipmentTbl st WHERE shpID = :shpID limit 1");
+    $stmtShipping = $conn->prepare("SELECT shpContainerNo as 'Cont No', shpSequenceNo as 'Sq No' from shippings WHERE shpID = :shpID limit 1");
     $stmtShipping->execute([':shpID' => $shiID]);
     $shipping = $stmtShipping->fetch(PDO::FETCH_ASSOC);
 
@@ -374,8 +362,12 @@ function generateTrnNarration($shiID, $account){
         $shipping
     ));
 
-    $stmtItems = $conn->prepare("SELECT count(shpItmId) as Items, sum(qty) as Qty from shipmentItemsTbl WHERE shpId = :shpId AND accountNo = :accountNo");
-    $stmtItems->execute([':shpId' => $shiID, ':accountNo' => $account]);
+    $stmtItems = $conn->prepare("SELECT count(si.shiID) as Items, sum(i.itemQty) as Qty 
+        from shippingItems si
+        join items i on i.itemID = si.shiItem
+        join shippingPayments sp on sp.sPayID = si.shiPayReference
+        WHERE  shiShippingID = ? AND sp.sPayAccount = ?");
+    $stmtItems->execute([$shiID, $account]);
     $items = $stmtItems->fetch(PDO::FETCH_ASSOC);
 
     $itemText = '';
