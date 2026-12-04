@@ -224,7 +224,7 @@ function updateContainer() {
 
             foreach($paymentDetails as $payment){
                 $trnRef = $payment['sPayTrnReference'];
-                $accountNo = $payment['sPayAccountNo'];
+                $accountNo = $payment['sPayAccount'];
                 $narration = generateTrnNarration($shpID, $accountNo);
 
                 $stmtUpdatePayment = $conn->prepare("UPDATE trnDetails SET trdNarration = ? WHERE trdReference = ?");
