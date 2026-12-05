@@ -116,7 +116,7 @@ function addItem() {
     $valueGL = 20202028;
     $sPayType = "IN";
     $type = "TRPT";
-    $narration = "Payment for shipment item $itemDescription";
+    $narration = "Payment for shipment item";
     $entryDateTime = date("Y-m-d H:i:s");
     $accCcy = $value->getAccountDetails($account, 'actCurrency');
     $userResult = $value->getUserDetails($user);
