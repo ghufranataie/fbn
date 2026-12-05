@@ -98,6 +98,8 @@ function addItem() {
     $itemID             = $data['itemID']   ?? null;
     $account            = $data['accountNo']   ?? null;
     $qty                = $data['itemQty']    ?? null;
+    $cbm                = $data['cbm']    ?? null;
+    $weight             = $data['weight'] ?? null;
     $ratePerCbm         = $data['ratePerCbm'] ?? null;
     $ratePerWeight      = $data['ratePerWeight'] ?? null;
     $extraCharges       = $data['extraCharges'] ?? null;
