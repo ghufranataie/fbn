@@ -97,13 +97,13 @@ function addItem() {
     $shpID              = $data['shpID']   ?? null;
     $itemID             = $data['itemID']   ?? null;
     $account            = $data['accountNo']   ?? null;
-    $qty                = $data['qty']    ?? null;
-    $cbm                = $data['cbm']    ?? null;
-    $weight             = $data['weight'] ?? null;
+    $qty                = $data['itemQty']    ?? null;
     $ratePerCbm         = $data['ratePerCbm'] ?? null;
     $ratePerWeight      = $data['ratePerWeight'] ?? null;
     $extraCharges       = $data['extraCharges'] ?? null;
 
+
+    $amount = 0;
     if($ratePerCbm > 0) {
         $amount = $ratePerCbm * $cbm + $extraCharges;
     } else {
@@ -111,7 +111,7 @@ function addItem() {
     }
    
     
-    $valueGL = 20202020;
+    $valueGL = 20202028;
     $sPayType = "IN";
     $type = "TRPT";
     $narration = "Payment for shipment item $itemDescription";
@@ -152,47 +152,59 @@ function addItem() {
         $conn->beginTransaction();
 
         if ($acclimit != 1) {
+            $conn->rollBack();
             echo json_encode(["msg" => "over limit"], JSON_PRETTY_PRINT);
             return;
         }
         if ($accStatus != 1) {
+            $conn->rollBack();
             echo json_encode(["msg" => "blocked"], JSON_PRETTY_PRINT);
             return;
         }
 
-        $stmtCheckAccount = $conn->prepare("SELECT sp.sPayTrnreference, sp.sPayId FROM shipmentItemsTbl si
-        join shippingPayments sp on sp.sPayId = si.payReference WHERE shpId = :shpId AND accountNo = :accountNo limit 1");
-        $stmtCheckAccount->execute([':shpId' => $shpID, ':accountNo' => $account]);
-        $result = $stmtCheckAccount->fetch(PDO::FETCH_ASSOC);
+        $stmtValidateItem = $conn->prepare("SELECT * FROM items where itemID = ?");
+        $stmtValidateItem->execute([$itemID]);
+        $itemResult = $stmtValidateItem->fetch(PDO::FETCH_ASSOC);
+        $itemQty = $itemResult['itemQty'];
 
-        if ($result) {
-            $trnRef = $result['sPayTrnreference'];
-            $sPayID = $result['sPayId'];
-            $stmtUpdateTrnDetails = $conn->prepare("UPDATE trnDetails SET trdAmount = trdAmount + :amount WHERE trdReference = :trnRef");
-            $stmtUpdateTrnDetails->execute([':amount' => $amount, ':trnRef' => $trnRef]);
+        $stmtAddTransaction = $conn->prepare("INSERT INTO transactions (trnReference, trnType, trnStatus, trnStateText, trnMaker, trnAuthorizer, trnEntryDate) VALUES (?,?,?,?,?,?,?)");
+        $stmtAddTrnDetails = $conn->prepare("INSERT INTO trnDetails (trdReference, trdCcy, trdBranch, trdAccount, trdDrCr, trdAmount, trdNarration, trdEntryDate) VALUES (?,?,?,?,?,?,?,?)");
+        $stmtAddShippingPayRef = $conn->prepare("INSERT INTO shippingPayments (sPayShipping, sPayTrnReference, sPayType, sPayAccount) VALUES (?, ?, ?, ?)");
+        $stmtAddItemToShipping = $conn->prepare("INSERT INTO shippingItems (shiShippingID, shiItem, shiTotalWeightPrice, shiTotalCBMPrice, shiExtraCharges, shiPayReference, shiStatus, shiEntryDate, shiUpdatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
-            $stmtShp = $conn->prepare("INSERT INTO shipmentItemsTbl (shpId, itemDescription, accountNo, qty, cbm, weight, ratePerCbm, ratePerWeight, extraCharges, status, payReference, entryDate, updatedAt) 
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
-            $stmtShp->execute([$shpID, $itemDescription, $account, $qty, $cbm, $weight, $ratePerCbm, $ratePerWeight, $extraCharges, $status, $sPayID, $entryDateTime, $entryDateTime]);
-        
-        }else {
-            $stmtTrn = $conn->prepare("INSERT INTO transactions (trnReference, trnType, trnStatus, trnStateText, trnMaker, trnAuthorizer, trnEntryDate) 
-            VALUES (?,?,?,?,?,?,?)");
-            $stmtTrn->execute([$trnRef, $type, $status, $stateText, $usrID, $authUser, $entryDateTime]);
 
-            $stmtTrnDetails = $conn->prepare("INSERT INTO trnDetails (trdReference, trdCcy, trdBranch, trdAccount, trdDrCr, trdAmount, trdNarration, trdEntryDate) 
-            VALUES (?,?,?,?,?,?,?,?)");
-            $stmtTrnDetails->execute([$trnRef, $accCcy, $branch, $valueGL, "Cr", $amount, $narration, $entryDateTime]);
-            $stmtTrnDetails->execute([$trnRef, $accCcy, $branch, $account, "Dr", $amount, $narration, $entryDateTime]);
+        if($qty > $itemQty) {
+            $conn->rollBack();
+            echo json_encode(["msg" => "failed", "error" => "quantity_exceeds_available"], JSON_PRETTY_PRINT);
+            return;
+        }elseif($qty < $itemQty) {
+            $stmtSeperateItem = $conn->prepare("INSERT into items (itemName, itemDescription, itemUnit, itemQty, itemWeight, itemLength, itemHeight, itemWidth, itemCategory, itemQtyPerPeice, itemEntryDate, itemUpdatedAt, itemStatus, itemHeader, itemStorage)
+            SELECT itemName, itemDescription, itemUnit, :qty, itemWeight, itemLength, itemHeight, itemWidth, itemCategory, itemQtyPerPeice, now(), now(), itemStatus, itemHeader, itemStorage
+            FROM items WHERE itemID = :itemID");
+            $stmtSeperateItem->execute([':qty' => $qty, ':itemID' => $itemID]);
+            $newItemID = $conn->lastInsertId();
 
-            $stmtPay = $conn->prepare("INSERT INTO shippingPayments (sPayShipping, sPayTrnReference, sPayType) 
-            VALUES (?, ?, ?)");
-            $stmtPay->execute([$shpID, $trnRef, $sPayType]);
+            $stmtUpdateQuantity = $conn->prepare("UPDATE items SET itemQty = itemQty - :qty, itemUpdatedAt = now() WHERE itemID = :itemID");
+            $stmtUpdateQuantity->execute([':qty' => $qty, ':itemID' => $itemID]);
+
+            $stmtAddTransaction->execute([$trnRef, $type, $status, $stateText, $usrID, $authUser, $entryDateTime]);
+            $stmtAddTrnDetails->execute([$trnRef, $accCcy, $branch, $valueGL, "Cr", $amount, $narration, $entryDateTime]);
+            $stmtAddTrnDetails->execute([$trnRef, $accCcy, $branch, $account, "Dr", $amount, $narration, $entryDateTime]);
+
+            $stmtAddShippingPayRef->execute([$shpID, $trnRef, $sPayType, $account]);
             $sPayID = $conn->lastInsertId();
 
-            $stmtShp = $conn->prepare("INSERT INTO shipmentItemsTbl (shpId, itemDescription, accountNo, qty, cbm, weight, ratePerCbm, ratePerWeight, extraCharges, status, payReference, entryDate, updatedAt) 
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
-            $stmtShp->execute([$shpID, $itemDescription, $account, $qty, $cbm, $weight, $ratePerCbm, $ratePerWeight, $extraCharges, $status, $sPayID, $entryDateTime, $entryDateTime]);
+            $stmtAddItemToShipping->execute([$shpID, $newItemID, $ratePerWeight, $ratePerCbm, $extraCharges, $sPayID, $status, $entryDateTime, $entryDateTime]);
+        }else{
+            
+            $stmtAddTransaction->execute([$trnRef, $type, $status, $stateText, $usrID, $authUser, $entryDateTime]);
+            $stmtAddTrnDetails->execute([$trnRef, $accCcy, $branch, $valueGL, "Cr", $amount, $narration, $entryDateTime]);
+            $stmtAddTrnDetails->execute([$trnRef, $accCcy, $branch, $account, "Dr", $amount, $narration, $entryDateTime]);
+
+            $stmtAddShippingPayRef->execute([$shpID, $trnRef, $sPayType, $account]);
+            $sPayID = $conn->lastInsertId();
+
+            $stmtAddItemToShipping->execute([$shpID, $itemID, $ratePerWeight, $ratePerCbm, $extraCharges, $sPayID, $status, $entryDateTime, $entryDateTime]);
         }
         
         $narration = generateTrnNarration($shpID, $account);
@@ -490,7 +502,7 @@ function deleteItem() {
 
 function generateTrnNarration($shiID, $account){
     global $conn;
-    $stmtShipping = $conn->prepare("SELECT containerNo as 'Cont No', sequenceNo as 'Sq No' from shipmentTbl st WHERE shpID = :shpID limit 1");
+    $stmtShipping = $conn->prepare("SELECT shpContainerNo as 'Cont No', shpSequenceNo as 'Sq No' from shippings WHERE shpID = :shpID limit 1");
     $stmtShipping->execute([':shpID' => $shiID]);
     $shipping = $stmtShipping->fetch(PDO::FETCH_ASSOC);
 
@@ -501,8 +513,12 @@ function generateTrnNarration($shiID, $account){
         $shipping
     ));
 
-    $stmtItems = $conn->prepare("SELECT count(shpItmId) as Items, sum(qty) as Qty from shipmentItemsTbl WHERE shpId = :shpId AND accountNo = :accountNo");
-    $stmtItems->execute([':shpId' => $shiID, ':accountNo' => $account]);
+    $stmtItems = $conn->prepare("SELECT count(si.shiID) as Items, sum(i.itemQty) as Qty 
+        from shippingItems si
+        join items i on i.itemID = si.shiItem
+        join shippingPayments sp on sp.sPayID = si.shiPayReference
+        WHERE  shiShippingID = ? AND sp.sPayAccount = ?");
+    $stmtItems->execute([$shiID, $account]);
     $items = $stmtItems->fetch(PDO::FETCH_ASSOC);
 
     $itemText = '';
@@ -512,7 +528,6 @@ function generateTrnNarration($shiID, $account){
         $items
     ));
     return "$shippingText, $itemText";
-
 }
 
 ?>
