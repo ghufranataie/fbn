@@ -46,8 +46,13 @@ function listItem(){
             LEFT JOIN shippingItems si ON si.shiItem = i.itemID
             JOIN itemReceiving ir ON ir.itrID = i.itemHeader
             JOIN personal p ON p.perID = ir.itrCustomer
-            WHERE si.shiItem IS NULL AND i.itemID = :input or i.itemName = :input or i.itemReferalCode = :input or p.perCode = :input");
-            $stmtGetItems->execute([:input => $_GET['input']]);
+            WHERE si.shiItem IS NULL AND (
+                i.itemID = :input 
+                or i.itemName = :input 
+                or i.itemReferalCode = :input 
+                or p.perCode = :input
+                )");
+            $stmtGetItems->execute([':input' => $_GET['input']]);
             $items = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode($items, JSON_PRETTY_PRINT);
         
