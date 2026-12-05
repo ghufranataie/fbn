@@ -36,7 +36,7 @@ function listItem(){
     try {
         
 
-        if(isset($_GET['id'])){
+        if(isset($_GET['input']) && !empty($_GET['input'])){
             $stmtGetItems = $conn->prepare("SELECT i.itemID, i.itemName, i.itemDescription, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
