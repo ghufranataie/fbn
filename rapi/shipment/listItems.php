@@ -49,7 +49,7 @@ function listItem(){
             WHERE si.shiItem IS NULL AND (
                 i.itemID = :input 
                 or i.itemName = :input 
-                or i.itemReferalCode = :input 
+                or ir.itrReferalCode = :input 
                 or p.perCode = :input
                 )");
             $stmtGetItems->execute([':input' => $_GET['input']]);
