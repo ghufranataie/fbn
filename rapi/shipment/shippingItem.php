@@ -149,6 +149,16 @@ function addItem() {
     }
 
     try {
+
+        $stmtCheckItemInShipping = $conn->prepare("SELECT Count(*) FROM shippingItems where shiItem = ?");
+        $stmtCheckItemInShipping->execute([$itemID]);
+        $result = $stmtCheckItemInShipping->fetchColumn();
+        if($result > 0) {
+            echo json_encode(["msg" => "failed", "error" => "item_already_in_shipping"], JSON_PRETTY_PRINT);
+            return;
+        }
+
+
         $conn->beginTransaction();
 
         if ($acclimit != 1) {
