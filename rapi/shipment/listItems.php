@@ -23,7 +23,7 @@ $value = new DataValues($conn);
 $request_method = $_SERVER["REQUEST_METHOD"];
 
 switch ($request_method) {
-    case 'GET':    getItem();    break;
+    case 'GET':    listItem();    break;
     default:
         http_response_code(405);
         header('Allow: GET, POST, PUT, DELETE, OPTIONS');
@@ -31,45 +31,40 @@ switch ($request_method) {
         break;
 }
 
-function getItem(){
+function listItem(){
     global $conn, $value;
     try {
-        $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
-            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
-            round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
-            case when si.shiID is null then 'Godown' else s.shpContainerNo end as Status
-            from items i
-        left join shippingItems si on si.shiItem = i.itemID
-        left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
+        
 
         if(isset($_GET['id'])){
-            $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName,  
-                case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName, s.stgID, r.itrRemarks, r.itrEntryDate
-                from itemReceiving r
-                join personal p on p.perID = r.itrCustomer
-                join storages s on s.stgID = r.itrStorage where r.itrID = ?");
-            $stmtGetReceivings->execute([$_GET['id']]);
-            $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
-
-            $stmtGetItems->execute([$_GET['id']]);
-            $receivings['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
-            echo json_encode($receivings, JSON_PRETTY_PRINT);
+            $stmtGetItems = $conn->prepare("SELECT i.itemID, i.itemName, i.itemDescription, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
+                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
+                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
+                i.itemHeader as receivingNo,
+                case when ir.itrReferalCode IS NULL or ir.itrReferalCode='' then p.perCode else ir.itrReferalCode end as customerCode
+            FROM items i
+            LEFT JOIN shippingItems si ON si.shiItem = i.itemID
+            JOIN itemReceiving ir ON ir.itrID = i.itemHeader
+            JOIN personal p ON p.perID = ir.itrCustomer
+            WHERE si.shiItem IS NULL AND i.itemID = :input or i.itemName = :input or i.itemReferalCode = :input or p.perCode = :input");
+            $stmtGetItems->execute([:input => $_GET['input']]);
+            $items = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
+            echo json_encode($items, JSON_PRETTY_PRINT);
         
         }else{
-            $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName,  
-            case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName, s.stgID, r.itrRemarks, r.itrEntryDate
-                from itemReceiving r
-                join personal p on p.perID = r.itrCustomer
-                join storages s on s.stgID = r.itrStorage order by r.itrID DESC");
-            $stmtGetReceivings->execute();
-            $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
-
-            foreach($receivings as &$receiving){
-                $stmtGetItems->execute([$receiving['receivingNo']]);
-                $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
-            }
-            unset($receiving);
-            echo json_encode($receivings);
+            $stmtGetItems = $conn->prepare("SELECT i.itemID, i.itemName, i.itemDescription, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
+                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
+                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
+                i.itemHeader as receivingNo,
+                case when ir.itrReferalCode IS NULL or ir.itrReferalCode='' then p.perCode else ir.itrReferalCode end as customerCode
+            FROM items i
+            LEFT JOIN shippingItems si ON si.shiItem = i.itemID
+            JOIN itemReceiving ir ON ir.itrID = i.itemHeader
+            JOIN personal p ON p.perID = ir.itrCustomer
+            WHERE si.shiItem IS NULL");
+            $stmtGetItems->execute();
+            $items = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
+            echo json_encode($items, JSON_PRETTY_PRINT);
         }
     } catch (\Throwable $th) {
         //throw $th;
