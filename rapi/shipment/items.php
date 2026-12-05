@@ -141,7 +141,7 @@ function addItem(){
     try {
         $conn->beginTransaction();
         $stmtAddReceiving = $conn->prepare("INSERT INTO itemReceiving (itrCustomer, itrReferalCode, itrRemarks, itrEntryDate) VALUES (?,?,?,?)");
-        $stmtAddReceiving->execute([$personal, $referalCode, $storage, $remarks, $entryDate]);
+        $stmtAddReceiving->execute([$personal, $referalCode, $remarks, $entryDate]);
         $receivingNo = $conn->lastInsertId();
 
         foreach ($items as $item){
