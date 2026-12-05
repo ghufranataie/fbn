@@ -34,41 +34,34 @@ switch ($request_method) {
 function listItem(){
     global $conn, $value;
     try {
-        
 
-        if(isset($_GET['input']) && !empty($_GET['input'])){
-            $stmtGetItems = $conn->prepare("SELECT i.itemID, i.itemName, i.itemDescription, i.itemUnit, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
+        $sql = "SELECT i.itemID, i.itemName, i.itemDescription, i.itemUnit, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
                 i.itemHeader as receivingNo,
                 p.perID, concat(p.perName, ' ', p.perLastname) as fullName,
-                case when ir.itrReferalCode IS NULL or ir.itrReferalCode='' then p.perCode else ir.itrReferalCode end as customerCode
+                case when ir.itrReferalCode IS NULL or ir.itrReferalCode='' then p.perCode else ir.itrReferalCode end as customerCode,
+                s.stgID, s.stgName
             FROM items i
             LEFT JOIN shippingItems si ON si.shiItem = i.itemID
             JOIN itemReceiving ir ON ir.itrID = i.itemHeader
             JOIN personal p ON p.perID = ir.itrCustomer
-            WHERE si.shiItem IS NULL AND (
+            JOIN storages s on s.stgID = i.itemStorage
+            WHERE si.shiItem IS NULL";
+        
+
+        if(isset($_GET['input']) && !empty($_GET['input'])){
+            $stmtGetItems = $conn->prepare($sql . " AND (
                 i.itemID = :input 
                 or i.itemName = :input 
                 or ir.itrReferalCode = :input 
-                or p.perCode = :input
-                )");
+                or p.perCode = :input)");
             $stmtGetItems->execute([':input' => $_GET['input']]);
             $items = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode($items, JSON_PRETTY_PRINT);
         
         }else{
-            $stmtGetItems = $conn->prepare("SELECT i.itemID, i.itemName, i.itemDescription, i.itemUnit, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
-                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
-                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
-                i.itemHeader as receivingNo,
-                p.perID, concat(p.perName, ' ', p.perLastname) as fullName,
-                case when ir.itrReferalCode IS NULL or ir.itrReferalCode='' then p.perCode else ir.itrReferalCode end as customerCode
-            FROM items i
-            LEFT JOIN shippingItems si ON si.shiItem = i.itemID
-            JOIN itemReceiving ir ON ir.itrID = i.itemHeader
-            JOIN personal p ON p.perID = ir.itrCustomer
-            WHERE si.shiItem IS NULL");
+            $stmtGetItems = $conn->prepare("$sql");
             $stmtGetItems->execute();
             $items = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode($items, JSON_PRETTY_PRINT);
