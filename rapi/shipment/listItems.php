@@ -37,7 +37,7 @@ function listItem(){
         
 
         if(isset($_GET['input']) && !empty($_GET['input'])){
-            $stmtGetItems = $conn->prepare("SELECT i.itemID, i.itemName, i.itemDescription, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
+            $stmtGetItems = $conn->prepare("SELECT i.itemID, i.itemName, i.itemDescription, i.itemUnit, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
                 i.itemHeader as receivingNo,
@@ -58,7 +58,7 @@ function listItem(){
             echo json_encode($items, JSON_PRETTY_PRINT);
         
         }else{
-            $stmtGetItems = $conn->prepare("SELECT i.itemID, i.itemName, i.itemDescription, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
+            $stmtGetItems = $conn->prepare("SELECT i.itemID, i.itemName, i.itemDescription, i.itemUnit, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
                 i.itemHeader as receivingNo,

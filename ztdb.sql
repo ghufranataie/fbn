@@ -790,7 +790,6 @@ CREATE TABLE itemReceiving(
   itrID INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   itrCustomer bigint,
   itrReferalCode varchar(50),
-  itrStorage smallint,
   itrRemarks varchar(250),
   itrEntryDate datetime
 ) ENGINE=InnoDB;
@@ -813,6 +812,7 @@ CREATE TABLE items (
   itemQty         int(11),
   itemQtyPerPeice int(11),
   itemStatus      enum('Pending', 'In Transit', 'Deliver') DEFAULT 'Pending',
+  itemStorage     smallint,
   itemEntryDate   datetime     NOT NULL DEFAULT current_timestamp(),
   itemUpdatedAt   datetime     DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB;
@@ -851,9 +851,9 @@ CREATE TABLE shippingPayments (
 -- FOREIGN KEY CONSTRAINTS
 -- ============================================================
 ALTER TABLE shippings ADD FOREIGN KEY (shpCreatedBy)  REFERENCES users  (usrID);
-ALTER TABLE itemReceiving ADD FOREIGN KEY (itrStorage)  REFERENCES storages  (stgID);
 ALTER TABLE itemReceiving ADD FOREIGN KEY (itrCustomer)  REFERENCES personal  (perID);
 ALTER TABLE items ADD FOREIGN KEY (itemHeader)  REFERENCES itemReceiving  (itrID);
+ALTER TABLE items ADD FOREIGN KEY (itemStorage)  REFERENCES storages  (stgID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiShippingID) REFERENCES shippings (shpID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiItem) REFERENCES items (itemID);
 ALTER TABLE shippingItems ADD FOREIGN KEY (shiCustomerAC) REFERENCES accounts (accNumber);

@@ -46,10 +46,10 @@ function getReceivingWithItems($id){
         left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
 
         $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName, 
-            case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName, r.itrRemarks, r.itrEntryDate
+            case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, r.itrRemarks, r.itrEntryDate
             from itemReceiving r
             join personal p on p.perID = r.itrCustomer
-            join storages s on s.stgID = r.itrStorage where r.itrID = ?");
+            where r.itrID = ?");
         $stmtGetReceivings->execute([$id]);
         $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
 
@@ -80,10 +80,10 @@ function getItem(){
 
         if(isset($_GET['id'])){
             $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName,  
-                case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName, s.stgID, r.itrRemarks, r.itrEntryDate
+                case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, r.itrRemarks, r.itrEntryDate
                 from itemReceiving r
                 join personal p on p.perID = r.itrCustomer
-                join storages s on s.stgID = r.itrStorage where r.itrID = ?");
+                where r.itrID = ?");
             $stmtGetReceivings->execute([$_GET['id']]);
             $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
 
@@ -93,10 +93,10 @@ function getItem(){
         
         }else{
             $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName,  
-            case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, s.stgName, s.stgID, r.itrRemarks, r.itrEntryDate
+            case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, r.itrRemarks, r.itrEntryDate
                 from itemReceiving r
                 join personal p on p.perID = r.itrCustomer
-                join storages s on s.stgID = r.itrStorage order by r.itrID DESC");
+                order by r.itrID DESC");
             $stmtGetReceivings->execute();
             $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
@@ -140,7 +140,7 @@ function addItem(){
 
     try {
         $conn->beginTransaction();
-        $stmtAddReceiving = $conn->prepare("INSERT INTO itemReceiving (itrCustomer, itrReferalCode, itrStorage, itrRemarks, itrEntryDate) VALUES (?,?,?,?,?)");
+        $stmtAddReceiving = $conn->prepare("INSERT INTO itemReceiving (itrCustomer, itrReferalCode, itrRemarks, itrEntryDate) VALUES (?,?,?,?)");
         $stmtAddReceiving->execute([$personal, $referalCode, $storage, $remarks, $entryDate]);
         $receivingNo = $conn->lastInsertId();
 
@@ -157,8 +157,8 @@ function addItem(){
             $qtyPerPeice = $item['itemQtyPerPeice'];
 
             $stmtAddItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
-            itemCategory, itemQty, itemQtyPerPeice, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,now(),now())");
-            $stmtAddItem->execute([$receivingNo, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice]);
+            itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,now(),now())");
+            $stmtAddItem->execute([$receivingNo, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $storage]);
 
         }
         if ($conn->inTransaction()) {
@@ -220,8 +220,8 @@ function updateItem(){
         $conn->beginTransaction();
 
         // 1) Update receiving header
-        $stmtUpdateReceiving = $conn->prepare("UPDATE itemReceiving SET itrCustomer=?, itrReferalCode=?, itrStorage=?, itrRemarks=?, itrEntryDate=? WHERE itrID=?");
-        $stmtUpdateReceiving->execute([$personal, $referalCode, $storage, $remarks, $entryDate, $id]);
+        $stmtUpdateReceiving = $conn->prepare("UPDATE itemReceiving SET itrCustomer=?, itrReferalCode=?, itrRemarks=?, itrEntryDate=? WHERE itrID=?");
+        $stmtUpdateReceiving->execute([$personal, $referalCode, $remarks, $entryDate, $id]);
 
         // 2) Fetch existing item IDs for the given receiving ID
         $stmtExisting = $conn->prepare("SELECT itemID FROM items WHERE itemHeader = ?");
@@ -259,11 +259,11 @@ function updateItem(){
         }
 
         // 5) Prepare statement for updating existing items
-        $stmtUpdateItem = $conn->prepare("UPDATE items  SET itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, itemQty=?, itemQtyPerPeice=?, itemUpdatedAt=NOW() WHERE itemID=?");
+        $stmtUpdateItem = $conn->prepare("UPDATE items  SET itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, itemQty=?, itemQtyPerPeice=?, itemStorage=?, itemUpdatedAt=NOW() WHERE itemID=?");
 
         // 6) Prepare statement for inserting new items
-        $stmtInsertItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemQty, itemQtyPerPeice, itemEntryDate, itemUpdatedAt)
-             VALUES (?,?,?,?,?,?,?,?,?,?,NOW(),NOW())");
+        $stmtInsertItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())");
 
         foreach ($items as $item){
             $Name        = $item['itemName']         ?? null;
@@ -280,7 +280,7 @@ function updateItem(){
                 $id,
                 $Name, $description, $unit,
                 $length, $height, $width, $weight,
-                $qty, $qtyPerPeice,
+                $qty, $qtyPerPeice, $storage
             ];
 
             if (empty($item['itemID'])) {
@@ -304,7 +304,7 @@ function updateItem(){
                 $id,
                 $Name, $description, $unit,
                 $length, $height, $width, $weight,
-                $qty, $qtyPerPeice,
+                $qty, $qtyPerPeice, $storage
             ];
 
             if (!empty($item['itemID'])) {
