@@ -41,6 +41,7 @@ function listItem(){
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
                 i.itemHeader as receivingNo,
+                p.perID, concat(p.perName, ' ', p.perLastname) as fullName,
                 case when ir.itrReferalCode IS NULL or ir.itrReferalCode='' then p.perCode else ir.itrReferalCode end as customerCode
             FROM items i
             LEFT JOIN shippingItems si ON si.shiItem = i.itemID
@@ -61,6 +62,7 @@ function listItem(){
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
                 i.itemHeader as receivingNo,
+                p.perID, concat(p.perName, ' ', p.perLastname) as fullName,
                 case when ir.itrReferalCode IS NULL or ir.itrReferalCode='' then p.perCode else ir.itrReferalCode end as customerCode
             FROM items i
             LEFT JOIN shippingItems si ON si.shiItem = i.itemID
