@@ -46,7 +46,6 @@ function getReceiving(){
             from itemReceiving ir
             join items i on i.itemHeader = ir.itrID
             join personal p on p.perID = ir.itrCustomer
-            join storages s on s.stgID = ir.itrStorage
             group by itrID, p.perID, p.perName, p.perLastName, itrReferalCode
             order by itrID desc");
         $stmt->execute();
@@ -62,6 +61,4 @@ function getReceiving(){
         ], JSON_PRETTY_PRINT);
     }
 }
-
-
 ?>
