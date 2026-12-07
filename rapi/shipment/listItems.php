@@ -35,7 +35,7 @@ function listItem(){
     global $conn, $value;
     try {
 
-        $sql = "SELECT i.itemID, i.itemName, i.itemDescription, i.itemUnit, i.itemQty, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
+        $sql = "SELECT i.itemID, i.itemName, i.itemDescription, i.itemUnit, i.itemQty, i.itemQtyPerPeice, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
                 round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
                 i.itemHeader as receivingNo,
@@ -53,8 +53,7 @@ function listItem(){
         if(isset($_GET['input']) && !empty($_GET['input'])){
             $stmtGetItems = $conn->prepare($sql . " AND (
                 ir.itrID = :input
-                or i.itemID = :input
-                or i.itemName = :input 
+                or i.itemName = :input
                 or ir.itrReferalCode = :input 
                 or p.perCode = :input)");
             $stmtGetItems->execute([':input' => $_GET['input']]);
