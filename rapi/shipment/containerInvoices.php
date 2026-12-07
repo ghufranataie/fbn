@@ -39,7 +39,6 @@ function getContainerInvoices() {
     $containerNo  = trim((string)($data['containerNo']  ?? ''));
     $sequenceNo   = trim((string)($data['sequenceNo']   ?? ''));
     $accountNo    = trim((string)($data['accountNo']    ?? ''));
-    // referralCode / perCode / customerCode all mean the same thing
     $customerCode = trim((string)(
         $data['customerCode'] ?? $data['referralCode'] ?? $data['perCode'] ?? ''
     ));
@@ -87,8 +86,7 @@ function getContainerInvoices() {
         "createdBy"     => $container['createdByName'],
     ];
 
-    // ---------- 2. Pull items with everything needed for the invoice ----------
-    // Note: this matches your WORKING items.php join chain.
+    // ---------- 2. Pull items ----------
     $itemSql = "
         SELECT
             si.shiID,
@@ -139,14 +137,12 @@ function getContainerInvoices() {
 
     $itemParams = [':shpID' => $shpID];
 
-    // Optional accountNo filter — this is the CUSTOMER account number
-    // (accounts.accNumber, e.g. 500000), not perID.
     if ($accountNo !== '') {
         $itemSql .= " AND ac.accNumber = :acc";
         $itemParams[':acc'] = $accountNo;
     }
 
-    // Optional customerCode filter — matches referralCode OR perCode
+    // customerCode is an OPTIONAL filter — when blank, no code filter at all
     if ($customerCode !== '') {
         $itemSql .= " AND (
                         ir.itrReferalCode = :code
@@ -169,13 +165,25 @@ function getContainerInvoices() {
         return;
     }
 
-    // ---------- 3. Group by (perID, customerCode) ----------
-    // This is the key change: Ahmad with GHA300 and AH300 becomes 2 invoices.
+    // ---------- 3. Decide grouping key ----------
+    // - accountNo given, no customerCode  → merge all codes into ONE invoice per account
+    // - both given                        → one invoice (filter already narrowed)
+    // - neither (or only container)       → split per (perID, customerCode)
+    $groupByAccountOnly = ($accountNo !== '' && $customerCode === '');
+    $groupByNone        = ($accountNo === '' && $customerCode === '');
+
     $groups = [];
     foreach ($allItems as $it) {
-        $key = $it['perID'] . '|' . ($it['customerCode'] ?? '');
+        if ($groupByAccountOnly) {
+            $key = 'acc|' . ($it['accountNo'] ?? $it['perID']);   // merge all codes
+        } elseif ($groupByNone) {
+            $key = 'split|' . $it['perID'] . '|' . ($it['customerCode'] ?? '');
+        } else {
+            $key = 'one|' . $it['perID'] . '|' . ($it['customerCode'] ?? '');  // single
+        }
+
         if (!isset($groups[$key])) {
-            $groups[$key] = ['perID' => $it['perID'], 'meta' => $it, 'items' => []];
+            $groups[$key] = ['meta' => $it, 'items' => []];
         }
         $groups[$key]['items'][] = $it;
     }
@@ -204,7 +212,6 @@ function getContainerInvoices() {
             $totalWeight += (float)$it['itemWeight'];
             $totalExtra  += $extra;
 
-            // Emit exactly the keys the Flutter InvoiceItem.fromJson reads.
             $flatItems[] = [
                 "shpItmId"         => (int)$it['shiID'],
                 "itemDescription"  => $it['itemDescription'] !== '' && $it['itemDescription'] !== null
@@ -224,6 +231,17 @@ function getContainerInvoices() {
             ];
         }
 
+        // When grouped by account only, the "code" is ambiguous — emit a
+        // combined label so the PDF filename stays meaningful.
+        $groupCode = $head['customerCode'];
+        if ($groupByAccountOnly) {
+            $codes = [];
+            foreach ($items as $it) {
+                if (!empty($it['customerCode'])) $codes[$it['customerCode']] = true;
+            }
+            $groupCode = implode('+', array_keys($codes));
+        }
+
         $invoices[] = [
             "customer" => [
                 "accountNo"   => $head['accountNo'] !== null ? (int)$head['accountNo'] : (int)$head['perID'],
@@ -232,7 +250,7 @@ function getContainerInvoices() {
                 "creditLimit" => (float)($head['creditLimit'] ?? 0),
                 "person" => [
                     "id"       => (int)$head['perID'],
-                    "code"     => $head['customerCode'],   // the grouping code (referral or perCode)
+                    "code"     => $groupCode,
                     "fullName" => trim(($head['perName'] ?? '') . ' ' . ($head['perLastName'] ?? '')),
                     "phone"    => $head['perPhone'],
                     "email"    => $head['perEmail'],
