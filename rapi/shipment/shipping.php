@@ -377,6 +377,5 @@ function generateTrnNarration($shiID, $account){
         $items
     ));
     return "$shippingText, $itemText";
-
 }
 ?>
