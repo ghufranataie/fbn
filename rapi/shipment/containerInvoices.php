@@ -38,8 +38,9 @@ function getContainerInvoices() {
 
     $containerNo  = trim((string)($data['containerNo']  ?? ''));
     $sequenceNo   = trim((string)($data['sequenceNo']   ?? ''));
-    $referralCode = trim((string)($data['referralCode'] ?? ''));
-    $perCode      = trim((string)($data['perCode']      ?? ''));
+    // referralCode and perCode are the SAME value in this system —
+    // accept either key, prefer whichever was sent.
+    $referralCode = trim((string)($data['referralCode'] ?? $data['perCode'] ?? ''));
 
     if ($containerNo === '' && $sequenceNo === '') {
         http_response_code(400);
@@ -71,6 +72,7 @@ function getContainerInvoices() {
     }
     $shpID = (int)$container['shpID'];
 
+    // Shared container block (reused by the Flutter side)
     $containerBlock = [
         "shpID"         => $shpID,
         "portName"      => $container['shpPortName'],
@@ -108,28 +110,26 @@ function getContainerInvoices() {
             si.shiEntryDate,
             si.shiUpdatedAt
         FROM shippingItems si
-        INNER JOIN items        i  ON i.itemID       = si.shiItem
-        INNER JOIN itemReceiving ir ON ir.itrID       = i.itemHeader
+        INNER JOIN items         i  ON i.itemID = si.shiItem
+        INNER JOIN itemReceiving ir ON ir.itrID = i.itemHeader
         WHERE si.shiShippingID = :shpID
     ";
 
     $itemParams = [':shpID' => $shpID];
 
-    // Optional referral-code filter
+    // Optional referral / perCode filter (same value, either source)
     if ($referralCode !== '') {
-        $itemSql .= " AND ir.itrReferalCode = :ref";
-        $itemParams[':ref'] = $referralCode;
-    }
-
-    // Optional perCode filter (through personal -> accountDetails -> account)
-    if ($perCode !== '') {
-        $itemSql .= " AND ir.itrCustomer IN (
-                        SELECT ad.actAccount
-                        FROM personal per
-                        INNER JOIN accountDetails ad ON ad.actSignatory = per.perID
-                        WHERE per.perCode = :pcode
-                    )";
-        $itemParams[':pcode'] = $perCode;
+        $itemSql .= " AND (
+                        ir.itrReferalCode = :ref
+                        OR ir.itrCustomer IN (
+                            SELECT ad.actAccount
+                            FROM personal per
+                            INNER JOIN accountDetails ad ON ad.actSignatory = per.perID
+                            WHERE per.perCode = :pcode
+                        )
+                      )";
+        $itemParams[':ref']   = $referralCode;
+        $itemParams[':pcode'] = $referralCode;
     }
 
     $itemSql .= " ORDER BY ir.itrCustomer, si.shiID";
@@ -140,8 +140,8 @@ function getContainerInvoices() {
 
     if (!$allItems) {
         http_response_code(404);
-        echo json_encode(["msg" => "Not Found: no items in this container" . 
-            ($referralCode !== '' || $perCode !== '' ? " matching the filter" : "")]);
+        echo json_encode(["msg" => "Not Found: no items in this container" .
+            ($referralCode !== '' ? " matching referral/perCode '{$referralCode}'" : "")]);
         return;
     }
 
@@ -214,24 +214,24 @@ function getContainerInvoices() {
             $rent        = $cbmPrice > 0 ? $cbmPrice + $extra : $weightPrice + $extra;
 
             return [
-                "shiID"              => (int)$it['shiID'],
-                "itemID"             => (int)$it['itemID'],
-                "itemName"           => $it['itemName'],
-                "itemDescription"    => $it['itemDescription'],
-                "qty"                => (int)$it['qty'],
-                "length"             => $it['itemLength'],
-                "height"             => $it['itemHeight'],
-                "width"              => $it['itemWidth'],
-                "weight"             => $it['itemWeight'],
-                "category"           => $it['itemCategory'],
-                "status"             => $it['shiStatus'],
-                "referralCode"       => $it['referralCode'],
-                "totalWeightPrice"   => $it['shiTotalWeightPrice'],
-                "totalCBMPrice"      => $it['shiTotalCBMPrice'],
-                "extraCharges"       => $it['shiExtraCharges'],
-                "itemRent"           => round($rent, 3),
-                "entryDate"          => $it['shiEntryDate'],
-                "updatedAt"          => $it['shiUpdatedAt'],
+                "shiID"            => (int)$it['shiID'],
+                "itemID"           => (int)$it['itemID'],
+                "itemName"         => $it['itemName'],
+                "itemDescription"  => $it['itemDescription'],
+                "qty"              => (int)$it['qty'],
+                "length"           => $it['itemLength'],
+                "height"           => $it['itemHeight'],
+                "width"            => $it['itemWidth'],
+                "weight"           => $it['itemWeight'],
+                "category"         => $it['itemCategory'],
+                "status"           => $it['shiStatus'],
+                "referralCode"     => $it['referralCode'],
+                "totalWeightPrice" => $it['shiTotalWeightPrice'],
+                "totalCBMPrice"    => $it['shiTotalCBMPrice'],
+                "extraCharges"     => $it['shiExtraCharges'],
+                "itemRent"         => round($rent, 3),
+                "entryDate"        => $it['shiEntryDate'],
+                "updatedAt"        => $it['shiUpdatedAt'],
             ];
         }, $items);
 
@@ -276,7 +276,6 @@ function getContainerInvoices() {
         "container" => $containerBlock,
         "filters"   => [
             "referralCode" => $referralCode !== '' ? $referralCode : null,
-            "perCode"      => $perCode !== ''      ? $perCode      : null,
         ],
         "count"     => count($invoices),
         "invoices"  => $invoices,
