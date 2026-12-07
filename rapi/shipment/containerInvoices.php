@@ -36,12 +36,12 @@ function getContainerInvoices() {
         return;
     }
 
-    // --- Client-facing filters only ---
     $containerNo  = trim((string)($data['containerNo']  ?? ''));
     $sequenceNo   = trim((string)($data['sequenceNo']   ?? ''));
+    // customerCode is perCode OR itrReferalCode (same value in this system)
+    $customerCode = trim((string)($data['customerCode'] ?? $data['referralCode'] ?? $data['perCode'] ?? ''));
+    // accountNo now means the personal.perID (what itrCustomer actually stores)
     $accountNo    = trim((string)($data['accountNo']    ?? ''));
-    // referralCode and perCode are the SAME value in this system
-    $referralCode = trim((string)($data['referralCode'] ?? $data['perCode'] ?? ''));
 
     if ($containerNo === '' && $sequenceNo === '') {
         http_response_code(400);
@@ -49,7 +49,7 @@ function getContainerInvoices() {
         return;
     }
 
-    // ---------- 1. Resolve container by containerNo / sequenceNo ----------
+    // ---------- 1. Resolve container ----------
     $where = []; $params = [];
     if ($containerNo !== '') { $where[] = "s.shpContainerNo = :c"; $params[':c'] = $containerNo; }
     if ($sequenceNo  !== '') { $where[] = "s.shpSequenceNo  = :s"; $params[':s'] = $sequenceNo; }
@@ -71,7 +71,7 @@ function getContainerInvoices() {
         echo json_encode(["msg" => "Not Found: no matching container"]);
         return;
     }
-    $shpID = (int)$container['shpID'];   // derived from containerNo — not a client filter
+    $shpID = (int)$container['shpID'];
 
     $containerBlock = [
         "shpID"         => $shpID,
@@ -86,59 +86,62 @@ function getContainerInvoices() {
         "createdBy"     => $container['createdByName'],
     ];
 
-    // ---------- 2. Items in this container (new join chain) ----------
-    // shippingItems -> items -> itemReceiving
+    // ---------- 2. Items in this container ----------
+    // Join chain matches your working items.php: si -> items -> itemReceiving -> personal
     $itemSql = "
         SELECT
-            ir.itrCustomer                     AS accountNo,
-            ir.itrReferalCode                  AS referralCode,
-            si.shiID                           AS shiID,
-            si.shiItem                         AS itemID,
+            si.shiID,
+            si.shiShippingID,
+            si.shiItem,
+            p.perID,
+            CONCAT(p.perName, ' ', p.perLastName) AS fullName,
+            p.perPhone,
+            CASE WHEN ir.itrReferalCode IS NULL OR ir.itrReferalCode = ''
+                 THEN p.perCode ELSE ir.itrReferalCode END AS customerCode,
             i.itemName,
             i.itemDescription,
-            i.itemQty                          AS qty,
-            i.itemLength,
-            i.itemHeight,
-            i.itemWidth,
-            i.itemWeight                       AS weight,
-            i.itemCategory,
-            i.itemStatus,
+            i.itemUnit,
+            i.itemQty,
+            i.itemWeight,
+            ROUND(i.itemWeight / NULLIF((i.itemLength*i.itemHeight*i.itemWidth)/1000000, 0), 3) AS weightAvg,
+            ROUND((i.itemLength*i.itemHeight*i.itemWidth)/1000000, 3) AS unitCBM,
+            ROUND(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty, 3) AS totalCBM,
             si.shiTotalWeightPrice,
             si.shiTotalCBMPrice,
-            si.shiExtraCharges                 AS extraCharges,
-            si.shiStatus                       AS status,
-            si.shiEntryDate                    AS entryDate,
-            si.shiUpdatedAt                    AS updatedAt
+            si.shiExtraCharges,
+            CASE WHEN si.shiTotalCBMPrice > 0
+                 THEN si.shiTotalCBMPrice + si.shiExtraCharges
+                 ELSE si.shiTotalWeightPrice + si.shiExtraCharges
+            END AS totalRent,
+            si.shiPayReference,
+            si.shiStatus,
+            si.shiEntryDate,
+            si.shiUpdatedAt
         FROM shippingItems si
         INNER JOIN items         i  ON i.itemID = si.shiItem
         INNER JOIN itemReceiving ir ON ir.itrID = i.itemHeader
+        INNER JOIN personal      p  ON p.perID  = ir.itrCustomer
         WHERE si.shiShippingID = :shpID
     ";
 
     $itemParams = [':shpID' => $shpID];
 
-    // Optional accountNo filter (matches itemReceiving.itrCustomer)
+    // Optional accountNo filter (perID — matches itrCustomer)
     if ($accountNo !== '') {
-        $itemSql .= " AND ir.itrCustomer = :acc";
+        $itemSql .= " AND p.perID = :acc";
         $itemParams[':acc'] = $accountNo;
     }
 
-    // Optional referral/perCode filter (same value, either source)
-    if ($referralCode !== '') {
+    // Optional customerCode filter — matches perCode OR itrReferalCode
+    if ($customerCode !== '') {
         $itemSql .= " AND (
-                        ir.itrReferalCode = :ref
-                        OR ir.itrCustomer IN (
-                            SELECT ad.actAccount
-                            FROM personal per
-                            INNER JOIN accountDetails ad ON ad.actSignatory = per.perID
-                            WHERE per.perCode = :pcode
-                        )
+                        p.perCode = :code
+                        OR ir.itrReferalCode = :code
                       )";
-        $itemParams[':ref']   = $referralCode;
-        $itemParams[':pcode'] = $referralCode;
+        $itemParams[':code'] = $customerCode;
     }
 
-    $itemSql .= " ORDER BY ir.itrCustomer, si.shiID";
+    $itemSql .= " ORDER BY p.perID, si.shiID";
 
     $stmtItems = $conn->prepare($itemSql);
     $stmtItems->execute($itemParams);
@@ -147,125 +150,104 @@ function getContainerInvoices() {
     if (!$allItems) {
         http_response_code(404);
         echo json_encode(["msg" => "Not Found: no items in this container" .
-            ($accountNo !== ''    ? " for account {$accountNo}" : "") .
-            ($referralCode !== '' ? " matching referral/perCode '{$referralCode}'" : "")]);
+            ($accountNo    !== '' ? " for account {$accountNo}" : "") .
+            ($customerCode !== '' ? " matching customerCode '{$customerCode}'" : "")]);
         return;
     }
 
-    // ---------- 3. Group items by accountNo ----------
-    $byAccount = [];
+    // ---------- 3. Group by perID (this is the "account" from itrCustomer) ----------
+    $byPerson = [];
     foreach ($allItems as $it) {
-        $byAccount[(string)$it['accountNo']][] = $it;
+        $byPerson[(string)$it['perID']][] = $it;
     }
 
-    // ---------- 4. Customer headers ----------
-    $accounts = array_keys($byAccount);
-    $in       = implode(',', array_fill(0, count($accounts), '?'));
+    // ---------- 4. Person + account details ----------
+    $perIDs = array_keys($byPerson);
+    $in     = implode(',', array_fill(0, count($perIDs), '?'));
     $stmtCust = $conn->prepare("
         SELECT
-            ac.accNumber AS accountNo, ac.accName AS accountName,
-            ad.actCurrency AS currency, ad.actCreditLimit AS creditLimit,
-            per.perID AS personID, per.perCode AS personCode,
-            per.perName AS firstName, per.perLastName AS lastName,
-            per.perPhone AS phone, per.perEmail AS email,
+            p.perID, p.perCode, p.perName, p.perLastName, p.perPhone, p.perEmail,
             adr.addName AS addressName, adr.addCity AS city,
             adr.addProvince AS province, adr.addCountry AS country,
             adr.addZipCode AS zipCode
-        FROM accounts ac
-        LEFT JOIN accountDetails ad  ON ad.actAccount = ac.accNumber
-        LEFT JOIN personal       per ON per.perID     = ad.actSignatory
-        LEFT JOIN address        adr ON adr.addID     = per.perAddress
-        WHERE ac.accNumber IN ($in)
+        FROM personal p
+        LEFT JOIN address adr ON adr.addID = p.perAddress
+        WHERE p.perID IN ($in)
     ");
-    $stmtCust->execute($accounts);
-    $customers = [];
+    $stmtCust->execute($perIDs);
+    $persons = [];
     foreach ($stmtCust->fetchAll(PDO::FETCH_ASSOC) as $c) {
-        $customers[(string)$c['accountNo']] = $c;
+        $persons[(string)$c['perID']] = $c;
     }
 
-    // ---------- 5. Build invoice per account (original output shape) ----------
+    // ---------- 5. Build invoice per person ----------
     $now = date('Y-m-d H:i:s');
     $invoices = [];
 
-    foreach ($byAccount as $acc => $items) {
-        $cust = $customers[$acc] ?? null;
-        if (!$cust) continue;
+    foreach ($byPerson as $perID => $items) {
+        $p = $persons[$perID] ?? null;
+        if (!$p) continue;
 
         $totalRent = 0; $totalQty = 0;
         $totalCbm = 0.0; $totalWeight = 0.0; $totalExtra = 0.0;
+        $customerCode = null;
 
         $cleanItems = [];
         foreach ($items as $it) {
-            // CBM no longer stored — derive from L×W×H×qty (cm → m³).
-            // If your dimensions are already in metres, remove the / 1000000.
-            $cbm = 0.0;
-            if ($it['itemLength'] !== null && $it['itemWidth'] !== null && $it['itemHeight'] !== null) {
-                $cbm = ((float)$it['itemLength'] * (float)$it['itemWidth'] * (float)$it['itemHeight'] * (int)$it['qty']) / 1000000;
-            }
-
-            $cbmPrice    = (float)$it['shiTotalCBMPrice'];
-            $weightPrice = (float)$it['shiTotalWeightPrice'];
-            $extra       = (float)$it['extraCharges'];
-            // itemRent = prefer CBM price if present, else weight price, + extra
-            $itemRent    = $cbmPrice > 0 ? $cbmPrice + $extra : $weightPrice + $extra;
-
-            $totalRent   += $itemRent;
-            $totalQty    += (int)$it['qty'];
-            $totalCbm    += $cbm;
-            $totalWeight += (float)$it['weight'];
-            $totalExtra  += $extra;
+            $totalRent   += (float)$it['totalRent'];
+            $totalQty    += (int)$it['itemQty'];
+            $totalCbm    += (float)$it['totalCBM'];
+            $totalWeight += (float)$it['itemWeight'];
+            $totalExtra  += (float)$it['shiExtraCharges'];
+            if ($customerCode === null) $customerCode = $it['customerCode'];
 
             $cleanItems[] = [
-                "shiID"             => (int)$it['shiID'],
-                "shpItmId"          => (int)$it['shiID'],          // kept for Flutter compatibility
-                "itemID"            => (int)$it['itemID'],
-                "itemName"          => $it['itemName'],
-                "itemDescription"   => $it['itemDescription'],
-                "qty"               => (int)$it['qty'],
-                "cbm"               => round($cbm, 4),
-                "weight"            => $it['weight'],
-                "weightAVG"         => $cbm > 0 ? round(((float)$it['weight']) / $cbm, 3) : 0,
-                "ratePerCbm"        => $cbmPrice,
-                "ratePerWeight"     => $weightPrice,
-                "extraCharges"      => $extra,
-                "itemRent"          => round($itemRent, 3),
-                "status"            => $it['status'],
-                "referralCode"      => $it['referralCode'],
-                "entryDate"         => $it['entryDate'],
-                "updatedAt"         => $it['updatedAt'],
+                "shiID"              => (int)$it['shiID'],
+                "shiShippingID"      => (int)$it['shiShippingID'],
+                "shiItem"            => (int)$it['shiItem'],
+                "itemName"           => $it['itemName'],
+                "itemDescription"    => $it['itemDescription'],
+                "itemUnit"           => $it['itemUnit'],
+                "itemQty"            => (int)$it['itemQty'],
+                "itemWeight"         => $it['itemWeight'],
+                "weightAvg"          => $it['weightAvg'],
+                "unitCBM"            => $it['unitCBM'],
+                "totalCBM"           => $it['totalCBM'],
+                "shiTotalWeightPrice"=> $it['shiTotalWeightPrice'],
+                "shiTotalCBMPrice"   => $it['shiTotalCBMPrice'],
+                "shiExtraCharges"    => $it['shiExtraCharges'],
+                "totalRent"          => $it['totalRent'],
+                "shiPayReference"    => $it['shiPayReference'] !== null ? (int)$it['shiPayReference'] : null,
+                "shiStatus"          => $it['shiStatus'],
+                "entryDate"          => $it['shiEntryDate'],
+                "updatedAt"          => $it['shiUpdatedAt'],
             ];
         }
 
         $invoices[] = [
             "customer" => [
-                "accountNo"   => (int)$cust['accountNo'],
-                "accountName" => $cust['accountName'],
-                "currency"    => $cust['currency'],
-                "creditLimit" => $cust['creditLimit'],
-                "person" => [
-                    "id"       => $cust['personID'],
-                    "code"     => $cust['personCode'],
-                    "fullName" => trim(($cust['firstName'] ?? '') . ' ' . ($cust['lastName'] ?? '')),
-                    "phone"    => $cust['phone'],
-                    "email"    => $cust['email'],
-                ],
+                "perID"        => (int)$p['perID'],
+                "customerCode" => $customerCode,
+                "perCode"      => $p['perCode'],
+                "fullName"     => trim(($p['perName'] ?? '') . ' ' . ($p['perLastName'] ?? '')),
+                "phone"        => $p['perPhone'],
+                "email"        => $p['perEmail'],
                 "address" => [
-                    "name"     => $cust['addressName'],
-                    "city"     => $cust['city'],
-                    "province" => $cust['province'],
-                    "country"  => $cust['country'],
-                    "zipCode"  => $cust['zipCode'],
+                    "name"     => $p['addressName'],
+                    "city"     => $p['city'],
+                    "province" => $p['province'],
+                    "country"  => $p['country'],
+                    "zipCode"  => $p['zipCode'],
                 ],
             ],
             "items"  => $cleanItems,
             "totals" => [
                 "items"        => count($cleanItems),
                 "qty"          => $totalQty,
-                "cbm"          => round($totalCbm, 4),
+                "cbm"          => round($totalCbm, 3),
                 "weight"       => round($totalWeight, 3),
                 "extraCharges" => round($totalExtra, 2),
-                "totalRent"    => round($totalRent, 2),
-                "currency"     => $cust['currency'],
+                "totalRent"    => round($totalRent, 3),
             ],
             "meta" => ["generatedAt" => $now],
         ];
@@ -275,7 +257,7 @@ function getContainerInvoices() {
         "container" => $containerBlock,
         "filters"   => [
             "accountNo"    => $accountNo    !== '' ? $accountNo    : null,
-            "referralCode" => $referralCode !== '' ? $referralCode : null,
+            "customerCode" => $customerCode !== '' ? $customerCode : null,
         ],
         "count"     => count($invoices),
         "invoices"  => $invoices,
