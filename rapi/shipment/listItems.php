@@ -52,7 +52,8 @@ function listItem(){
 
         if(isset($_GET['input']) && !empty($_GET['input'])){
             $stmtGetItems = $conn->prepare($sql . " AND (
-                i.itemID = :input 
+                ir.itrID = :input
+                or i.itemID = :input
                 or i.itemName = :input 
                 or ir.itrReferalCode = :input 
                 or p.perCode = :input)");
