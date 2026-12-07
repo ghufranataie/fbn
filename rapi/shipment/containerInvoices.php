@@ -36,6 +36,7 @@ function getContainerInvoices() {
         return;
     }
 
+    // --- Client-facing filters only ---
     $containerNo  = trim((string)($data['containerNo']  ?? ''));
     $sequenceNo   = trim((string)($data['sequenceNo']   ?? ''));
     $accountNo    = trim((string)($data['accountNo']    ?? ''));
@@ -48,7 +49,7 @@ function getContainerInvoices() {
         return;
     }
 
-    // ---------- 1. Resolve container (shippings) ----------
+    // ---------- 1. Resolve container by containerNo / sequenceNo ----------
     $where = []; $params = [];
     if ($containerNo !== '') { $where[] = "s.shpContainerNo = :c"; $params[':c'] = $containerNo; }
     if ($sequenceNo  !== '') { $where[] = "s.shpSequenceNo  = :s"; $params[':s'] = $sequenceNo; }
@@ -70,7 +71,7 @@ function getContainerInvoices() {
         echo json_encode(["msg" => "Not Found: no matching container"]);
         return;
     }
-    $shpID = (int)$container['shpID'];
+    $shpID = (int)$container['shpID'];   // derived from containerNo — not a client filter
 
     $containerBlock = [
         "shpID"         => $shpID,
@@ -85,7 +86,7 @@ function getContainerInvoices() {
         "createdBy"     => $container['createdByName'],
     ];
 
-    // ---------- 2. All items in this container (new join chain) ----------
+    // ---------- 2. Items in this container (new join chain) ----------
     // shippingItems -> items -> itemReceiving
     $itemSql = "
         SELECT
@@ -116,7 +117,7 @@ function getContainerInvoices() {
 
     $itemParams = [':shpID' => $shpID];
 
-    // Optional accountNo filter (direct match on itrCustomer)
+    // Optional accountNo filter (matches itemReceiving.itrCustomer)
     if ($accountNo !== '') {
         $itemSql .= " AND ir.itrCustomer = :acc";
         $itemParams[':acc'] = $accountNo;
@@ -182,7 +183,7 @@ function getContainerInvoices() {
         $customers[(string)$c['accountNo']] = $c;
     }
 
-    // ---------- 5. Build invoice per account (same shape as before) ----------
+    // ---------- 5. Build invoice per account (original output shape) ----------
     $now = date('Y-m-d H:i:s');
     $invoices = [];
 
@@ -193,11 +194,10 @@ function getContainerInvoices() {
         $totalRent = 0; $totalQty = 0;
         $totalCbm = 0.0; $totalWeight = 0.0; $totalExtra = 0.0;
 
-        // map each item into the original item shape your Flutter side expects
         $cleanItems = [];
         foreach ($items as $it) {
-            // CBM is no longer stored — derive from L×W×H×qty (cm → m³).
-            // Adjust divisor if your dimensions are already in metres (use 1).
+            // CBM no longer stored — derive from L×W×H×qty (cm → m³).
+            // If your dimensions are already in metres, remove the / 1000000.
             $cbm = 0.0;
             if ($it['itemLength'] !== null && $it['itemWidth'] !== null && $it['itemHeight'] !== null) {
                 $cbm = ((float)$it['itemLength'] * (float)$it['itemWidth'] * (float)$it['itemHeight'] * (int)$it['qty']) / 1000000;
@@ -217,7 +217,7 @@ function getContainerInvoices() {
 
             $cleanItems[] = [
                 "shiID"             => (int)$it['shiID'],
-                "shpItmId"          => (int)$it['shiID'],          // keep old key for Flutter
+                "shpItmId"          => (int)$it['shiID'],          // kept for Flutter compatibility
                 "itemID"            => (int)$it['itemID'],
                 "itemName"          => $it['itemName'],
                 "itemDescription"   => $it['itemDescription'],
