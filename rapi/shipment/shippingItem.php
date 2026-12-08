@@ -434,7 +434,7 @@ function deleteItem() {
     $data = json_decode(file_get_contents("php://input"), true);
     $user = $data['user'] ?? null;
     $shpID = $data['shpID'] ?? null;
-    $shpItemID = $data['shpItmId'] ?? null;
+    $shpItemID = $data['shiItemID'] ?? null;
 
     $userResult = $value->getUserDetails($user);
     $branch = $userResult['usrBranch'];
@@ -444,8 +444,8 @@ function deleteItem() {
         $conn->beginTransaction();
 
         // Get the old account number and pay reference for the item before updated
-        $stmtGetItem = $conn->prepare("SELECT * FROM shipmentItemsTbl si join shippingPayments sp on sp.sPayId = si.payReference WHERE si.shpItmId = :shpItmId");
-        $stmtGetItem->execute([':shpItmId' => $shpItemID]);
+        $stmtGetItem = $conn->prepare("SELECT * FROM shipmentItemsTbl si join shippingPayments sp on sp.sPayId = si.payReference WHERE si.shiItemID = :shiItemID");
+        $stmtGetItem->execute([':shiItemID' => $shpItemID]);
         $item = $stmtGetItem->fetch(PDO::FETCH_ASSOC);
         $account = $item['accountNo'];
         $payTrnReference = $item['sPayTrnReference'];
@@ -454,7 +454,7 @@ function deleteItem() {
         $itemText = implode(', ', array_values($item));
 
         // Delete the shipment item
-        $stmtDeleteItem = $conn->prepare("DELETE FROM shipmentItemsTbl WHERE shpItmId = ?");
+        $stmtDeleteItem = $conn->prepare("DELETE FROM shipmentItemsTbl WHERE shiItemID = ?");
         $stmtDeleteItem->execute([$shpItemID]);
 
         // Check if the account has any other items associated with the same shipment. If not, we will delete the transaction details for the account.
