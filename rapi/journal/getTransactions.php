@@ -129,7 +129,6 @@ function get_transactions() {
 
     $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
-    // ── Rows (this is the only query that matters for the response)
     try {
         $sql = "
             SELECT
@@ -171,10 +170,9 @@ function get_transactions() {
         $stmt->execute();
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        echo json_encode([
-            "data"  => $rows,
-            "total" => count($rows),
-        ], JSON_PRETTY_PRINT);
+
+        echo json_encode($rows, JSON_PRETTY_PRINT);
+        
     } catch (PDOException $e) {
         http_response_code(500);
         echo json_encode(["msg" => "failed", "error" => $e->getMessage()]);
