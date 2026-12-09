@@ -28,21 +28,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 get_transactions();
 
-// ─────────────────────────────────────────────────────────────
-// GET /transaction.php
-//
-// Query params (all optional):
-//   status : all | pending | auth | unauth | reversed | deleted
-//            default: all
-//   from   : YYYY-MM-DD  (default: today)
-//   to     : YYYY-MM-DD  (default: from)
-//   type   : e.g. CHDP or "CHDP,CHWL,CRFX"
-//   branch : int (trdBranch)
-//   search : free text → reference / narration / maker / checker
-//
-// Response (success): { "data": [...], "total": N }
-// Response (failure): { "msg": "failed", "error": "…" }
-// ─────────────────────────────────────────────────────────────
 function get_transactions() {
     global $conn, $value;
 
@@ -51,7 +36,6 @@ function get_transactions() {
     $timezone = new DateTimeZone($comTZ);
     $now      = new DateTime('now', $timezone);
 
-    // ── Read filters
     $status = isset($_GET['status']) ? strtolower(trim((string)$_GET['status'])) : 'all';
     $from   = isset($_GET['from']) ? trim((string)$_GET['from']) : $now->format('Y-m-d');
     $to     = isset($_GET['to']) ? trim((string)$_GET['to']) : $from;
@@ -59,10 +43,8 @@ function get_transactions() {
     $branch = isset($_GET['branch']) ? (int)$_GET['branch'] : 0;
     $search = isset($_GET['search']) ? trim((string)$_GET['search']) : '';
 
-    // Pending is always all-time — no date applied.
     $applyDateRange = ($status !== 'pending');
 
-    // Validate only when the date range is actually used.
     if ($applyDateRange) {
         if (!validDate($from) || !validDate($to)) {
             http_response_code(400);
@@ -77,42 +59,29 @@ function get_transactions() {
     $where  = [];
     $params = [];
 
-    // ── Status
     switch ($status) {
         case 'pending':
-            // Genuinely pending only — Deleted has trnStatus = 0 too.
             $where[] = "tr.trnStatus = 0 AND tr.trnStateText = 'Pending'";
             break;
-
         case 'auth':
         case 'authorized':
             $where[] = "tr.trnStatus = 1 AND tr.trnStateText = 'Authorized'";
             break;
-
         case 'unauth':
         case 'unauthorized':
             $where[] = "tr.trnStatus = 1 AND tr.trnStateText = 'Pending'";
             break;
-
         case 'reversed':
             $where[] = "tr.trnStateText = 'Reversed'";
             break;
-
         case 'deleted':
             $where[] = "tr.trnStateText = 'Deleted'";
             break;
-
         case 'all':
         default:
-            // no additional status predicate — the date clause handles it
             break;
     }
 
-    // ── Date range — pending rows always bypass it.
-    //    - pending is already excluded above (applyDateRange === false).
-    //    - for `all` / `auth` / `reversed` / `deleted`, non-pending rows
-    //      obey the date, but any pending row is still visible even if
-    //      it falls outside the range.
     if ($applyDateRange) {
         $where[] = "(
             (tr.trnStatus = 0 AND tr.trnStateText = 'Pending')
@@ -122,7 +91,6 @@ function get_transactions() {
         $params[':to']   = $to;
     }
 
-    // ── Type
     if ($type !== '') {
         $types = array_filter(array_map('trim', explode(',', $type)));
         if (!empty($types)) {
@@ -136,7 +104,6 @@ function get_transactions() {
         }
     }
 
-    // ── Branch
     if ($branch > 0) {
         $where[] = "EXISTS (
             SELECT 1 FROM trnDetails td_b
@@ -146,7 +113,6 @@ function get_transactions() {
         $params[':branch'] = $branch;
     }
 
-    // ── Search
     if ($search !== '') {
         $where[] = "(
             tr.trnReference LIKE :search
@@ -163,29 +129,6 @@ function get_transactions() {
 
     $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
-    // ── Total
-    try {
-        $countSql = "
-            SELECT COUNT(DISTINCT tr.trnReference) AS total
-            FROM transactions tr
-            JOIN users mk ON mk.usrID = tr.trnMaker
-            LEFT JOIN users ck ON ck.usrID = tr.trnAuthorizer
-            JOIN trnTypes tp ON tp.trntCode = tr.trnType
-            $whereSql
-        ";
-        $countStmt = $conn->prepare($countSql);
-        foreach ($params as $k => $v) {
-            $countStmt->bindValue($k, $v);
-        }
-        $countStmt->execute();
-        $total = (int)$countStmt->fetchColumn();
-    } catch (PDOException $e) {
-        http_response_code(500);
-        echo json_encode(["msg" => "failed", "error" => $e->getMessage()]);
-        return;
-    }
-
-    // ── Rows
     try {
         $sql = "
             SELECT
@@ -227,10 +170,9 @@ function get_transactions() {
         $stmt->execute();
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        echo json_encode([
-            "data"  => $rows,
-            "total" => $total,
-        ], JSON_PRETTY_PRINT);
+
+        echo json_encode($rows, JSON_PRETTY_PRINT);
+        
     } catch (PDOException $e) {
         http_response_code(500);
         echo json_encode(["msg" => "failed", "error" => $e->getMessage()]);
