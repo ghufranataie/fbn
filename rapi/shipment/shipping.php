@@ -155,8 +155,8 @@ function addContainer() {
 
         $conn->beginTransaction();
 
-        $stmt = $conn->prepare("INSERT INTO shippings (shpPortName, shpContainerNo, shpSequenceNo, shpLoadingDate, shpUnloadingDate, shpDescription, shpCreatedBy, shpUpdatedAt, shpStatus) VALUES (?,?,?,?,?,?,?,?)");
-        $stmt->execute([$portName, $containerNo, $sequenceNo, $loadingDate, $unloadingDate, $description, $usrID, now(), $status]);
+        $stmt = $conn->prepare("INSERT INTO shippings (shpPortName, shpContainerNo, shpSequenceNo, shpLoadingDate, shpUnloadingDate, shpDescription, shpCreatedBy, shpUpdatedAt, shpStatus) VALUES (?,?,?,?,?,?,?,now(),?)");
+        $stmt->execute([$portName, $containerNo, $sequenceNo, $loadingDate, $unloadingDate, $description, $usrID, $status]);
         $newShpId = (int)$conn->lastInsertId();
 
         $conn->commit();

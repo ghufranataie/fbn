@@ -764,25 +764,6 @@ CREATE TABLE batch_consumption (
 
 
 -- ============================================================
--- TABLE: shipping Table
--- ============================================================
-DROP TABLE IF EXISTS shippings;
-CREATE TABLE shippings (
-  shpID             int(11) AUTO_INCREMENT PRIMARY KEY,
-  shpPortName       varchar(150) NOT NULL,
-  shpContainerNo    varchar(100) NOT NULL,
-  shpSequenceNo     varchar(50)  DEFAULT NULL,
-  shpLoadingDate    date         NOT NULL,
-  shpUnloadingDate  date         DEFAULT NULL,
-  shpDescription    text         DEFAULT NULL,
-  shpEntryDate      datetime     NOT NULL DEFAULT current_timestamp(),
-  shpUpdatedAt      datetime     DEFAULT NULL ON UPDATE current_timestamp(),
-  shpCreatedBy      int(11)      NOT NULL,
-  shpStatus         enum('pending','shipped','delivered') NOT NULL DEFAULT 'pending'
-) ENGINE=InnoDB;
-
-
--- ============================================================
 -- TABLE: Items Godown Batch
 -- ============================================================
 DROP TABLE IF EXISTS itemReceiving;
@@ -815,6 +796,34 @@ CREATE TABLE items (
   itemStorage     smallint,
   itemEntryDate   datetime     NOT NULL DEFAULT current_timestamp(),
   itemUpdatedAt   datetime     DEFAULT NULL ON UPDATE current_timestamp()
+) ENGINE=InnoDB;
+
+DROP TABLE IF EXISTS itemTracking;
+CREATE TABLE itemTracking (
+  itgID          int(11) AUTO_INCREMENT PRIMARY KEY,
+  itgItem        int(11) NOT NULL,
+  itgLocation    varchar(150) DEFAULT NULL,
+  itgStorage     smallint     DEFAULT NULL,
+  itgRemarks     text         DEFAULT NULL,
+  itgEntryDate   datetime     NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- TABLE: shipping Table
+-- ============================================================
+DROP TABLE IF EXISTS shippings;
+CREATE TABLE shippings (
+  shpID             int(11) AUTO_INCREMENT PRIMARY KEY,
+  shpPortName       varchar(150) NOT NULL,
+  shpContainerNo    varchar(100) NOT NULL,
+  shpSequenceNo     varchar(50)  DEFAULT NULL,
+  shpLoadingDate    date         NOT NULL,
+  shpUnloadingDate  date         DEFAULT NULL,
+  shpDescription    text         DEFAULT NULL,
+  shpEntryDate      datetime     NOT NULL DEFAULT current_timestamp(),
+  shpUpdatedAt      datetime     DEFAULT NULL ON UPDATE current_timestamp(),
+  shpCreatedBy      int(11)      NOT NULL,
+  shpStatus         enum('pending','shipped','delivered') NOT NULL DEFAULT 'pending'
 ) ENGINE=InnoDB;
 
 -- ============================================================
