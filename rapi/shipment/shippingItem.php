@@ -182,7 +182,7 @@ function addItem() {
         $stmtAddTransaction = $conn->prepare("INSERT INTO transactions (trnReference, trnType, trnStatus, trnStateText, trnMaker, trnAuthorizer, trnEntryDate) VALUES (?,?,?,?,?,?,?)");
         $stmtAddTrnDetails = $conn->prepare("INSERT INTO trnDetails (trdReference, trdCcy, trdBranch, trdAccount, trdDrCr, trdAmount, trdNarration, trdEntryDate) VALUES (?,?,?,?,?,?,?,?)");
         $stmtAddShippingPayRef = $conn->prepare("INSERT INTO shippingPayments (sPayShipping, sPayTrnReference, sPayType, sPayAccount) VALUES (?, ?, ?, ?)");
-        $stmtAddItemToShipping = $conn->prepare("INSERT INTO shippingItems (shiShippingID, shiItem, shiTotalWeightPrice, shiTotalCBMPrice, shiExtraCharges, shiPayReference, shiStatus, shiEntryDate, shiUpdatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmtAddItemToShipping = $conn->prepare("INSERT INTO shippingItems (shiShippingID, shiItem, shiWeightPrice, shiCBMPrice, shiExtraCharges, shiPayReference, shiEntryDate, shiUpdatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 
 
         if($qty > $itemQty) {

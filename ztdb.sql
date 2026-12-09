@@ -826,22 +826,28 @@ CREATE TABLE shippings (
   shpStatus         enum('pending','shipped','delivered') NOT NULL DEFAULT 'pending'
 ) ENGINE=InnoDB;
 
+
 -- ============================================================
 -- TABLE: shipping Items Table
 -- ============================================================
 DROP TABLE IF EXISTS shippingItems;
 CREATE TABLE shippingItems (
   shiID                int(11) AUTO_INCREMENT PRIMARY KEY,
-  shiShippingID        int(11) NOT NULL,
+  shiShippingID        int(11) NULL,
   shiItem              int(11) NOT NULL,
-  shiTotalWeightPrice  decimal(12,3) DEFAULT 0,
-  shiTotalCBMPrice     decimal(12,3) DEFAULT 0,
+  shiWeightPrice       decimal(12,3) DEFAULT 0,
+  shiCBMPrice          decimal(12,3) DEFAULT 0,
   shiExtraCharges      decimal(12,3) NOT NULL DEFAULT 0,
-  shiStatus            enum('pending', 'delivered') NOT NULL DEFAULT 'pending',
   shiPayReference      int(11)       DEFAULT NULL,
   shiEntryDate         datetime     NOT NULL DEFAULT current_timestamp(),
   shiUpdatedAt         datetime     DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB;
+
+
+alter table shippingItems
+drop column shiTotalWeightPrice,
+drop column shiTotalCBMPrice,
+drop column shiStatus
 
 -- ============================================================
 -- TABLE: shipmentItemsTbl
