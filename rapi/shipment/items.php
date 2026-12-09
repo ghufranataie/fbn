@@ -164,8 +164,8 @@ function addItem(){
 
             if($price > 0){
                 $itemID = $conn->lastInsertId();
-                $stmtAddItemToShipping = $conn->prepare("INSERT INTO shippingItems (shiItem, shiWeightPrice, shiCBMPrice, shiEntryDate) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                $stmtAddItemToShipping->execute([$itemID, $priceMasure === 'weight' ? $price : 0, $priceMasure === 'cbm' ? $price : 0, 0, date('Y-m-d H:i:s')]);
+                $stmtAddItemToShipping = $conn->prepare("INSERT INTO shippingItems (shiItem, shiWeightPrice, shiCBMPrice, shiEntryDate) VALUES (?, ?, ?, ?)");
+                $stmtAddItemToShipping->execute([$itemID, $priceMasure === 'weight' ? $price : 0, $priceMasure === 'cbm' ? $price : 0, date('Y-m-d H:i:s')]);
             }
 
         }
