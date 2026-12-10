@@ -99,6 +99,7 @@ function getItem(){
 
             $stmtGetItems->execute([$_GET['id']]);
             $receivings['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
+            $receivings['stgID'] = (int) $receivings['stgID'];
             echo json_encode($receivings, JSON_PRETTY_PRINT);
         
         }else{
@@ -111,6 +112,7 @@ function getItem(){
                 $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
             }
             unset($receiving);
+            $receivings['stgID'] = (int) $receivings['stgID'];
             echo json_encode($receivings);
         }
     } catch (\Throwable $th) {
