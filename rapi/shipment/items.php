@@ -399,7 +399,7 @@ function deleteItem(){
         $conn->beginTransaction();
 
         // Check if the item is in transportation or shipping container
-        $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem=?");
+        $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem=? and shiShippingID is not NULL");
         $stmtCheckItem->execute([$id]);
         $itemInShipping = $stmtCheckItem->fetchColumn();
 
