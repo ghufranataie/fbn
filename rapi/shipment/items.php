@@ -77,7 +77,8 @@ function getItem(){
         $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
-            case when si.shiID is null then 'Godown' else s.shpContainerNo end as Status
+            case when si.shiID is null then 'Godown' else s.shpContainerNo end as Status,
+            i.itemShpPriority
             from items i
         left join shippingItems si on si.shiItem = i.itemID
         left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
