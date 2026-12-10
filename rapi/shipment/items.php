@@ -102,7 +102,7 @@ function getItem(){
             echo json_encode($receivings, JSON_PRETTY_PRINT);
         
         }else{
-            $stmtGetReceivings = $conn->prepare($sqlHeader . "GROUP BY r.itrID order by r.itrID DESC");
+            $stmtGetReceivings = $conn->prepare($sqlHeader . " GROUP BY r.itrID order by r.itrID DESC");
             $stmtGetReceivings->execute();
             $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
