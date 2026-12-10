@@ -103,7 +103,7 @@ function deleteReceiving(){
         $stmtReceiving->bindParam(':receivingNo', $receivingNo);
         $stmtReceiving->execute();
 
-        echo json_encode(["msg" => "deleted", "content" => "Receiving and associated items deleted successfully"]);
+        echo json_encode(["msg" => "success", "content" => "Receiving and associated items deleted successfully"]);
     } catch (\Throwable $th) {
         echo json_encode([
             'msg'   => 'failed',
