@@ -266,7 +266,7 @@ function updateItem(){
 
             if ($itemInShipping > 0) {
                 throw new Exception(
-                    "Item ID $itemID is in a shipping container and cannot be updated."
+                    "Item ID $placeholders is in a shipping container and cannot be updated."
                 );
             }
 
