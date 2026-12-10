@@ -87,7 +87,9 @@ function getItem(){
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
             case when si.shiID is null then 'Godown' else s.shpContainerNo end as Status,
-            i.itemShpPriority
+            i.itemShpPriority,
+            case when si.shiWeightPrice > 0 then si.shiWeightPrice when si.shiCBMPrice > 0 then si.shiCBMPrice else 0 end as price,
+            case when si.shiWeightPrice > 0 then 'Weight' when si.shiCBMPrice > 0 then 'CBM' else '' end as weightCBM
             from items i
             left join shippingItems si on si.shiItem = i.itemID
             left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
