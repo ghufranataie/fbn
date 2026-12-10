@@ -74,6 +74,23 @@ function deleteReceiving(){
             return;
         }
 
+        // Check if there are items associated with the shipping container
+        $stmtCheckItems = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem IN (SELECT itemID FROM items WHERE itemHeader = :receivingNo)");
+        $stmtCheckItems->bindParam(':receivingNo', $receivingNo);
+        $stmtCheckItems->execute();
+        $itemInShipping = $stmtCheckItems->fetchColumn();
+
+        if ($itemInShipping > 0) {
+            http_response_code(400);
+            echo json_encode(["msg" => "One or more items are in a shipping container and cannot be deleted"]);
+            return;
+        }
+
+        // Delete shipping items associated with the receiving
+        $stmtDeleteShippingItems = $conn->prepare("DELETE FROM shippingItems WHERE shiItem IN (SELECT itemID FROM items WHERE itemHeader = :receivingNo)");
+        $stmtDeleteShippingItems->bindParam(':receivingNo', $receivingNo);
+        $stmtDeleteShippingItems->execute();
+
         // Delete items associated with the receiving
         $stmtItems = $conn->prepare("DELETE FROM items WHERE itemHeader = :receivingNo");
         $stmtItems->bindParam(':receivingNo', $receivingNo);
