@@ -70,7 +70,7 @@ function deleteReceiving(){
 
         if (!$receivingNo) {
             http_response_code(400);
-            echo json_encode(["message" => "Missing receivingNo"]);
+            echo json_encode(["msg" => "missing ID", "content" => "Receiving number is required"]);
             return;
         }
 
@@ -84,7 +84,7 @@ function deleteReceiving(){
 
         if ($itemInShipping > 0) {
             http_response_code(400);
-            echo json_encode(["msg" => "One or more items are in a shipping container and cannot be deleted"]);
+            echo json_encode(["msg" => "onboard", "content" => "One or more Items are in a shipping container and cannot be deleted"]);
             return;
         }
 
@@ -103,7 +103,7 @@ function deleteReceiving(){
         $stmtReceiving->bindParam(':receivingNo', $receivingNo);
         $stmtReceiving->execute();
 
-        echo json_encode(["message" => "Receiving deleted successfully"]);
+        echo json_encode(["msg" => "deleted", "content" => "Receiving and associated items deleted successfully"]);
     } catch (\Throwable $th) {
         echo json_encode([
             'msg'   => 'failed',
