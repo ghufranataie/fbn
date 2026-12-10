@@ -40,7 +40,7 @@ function getReceivingWithItems($id){
         $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
-            case when shiID is null then 'Godown' else s.shpContainerNo end as Status
+            i.itemStatus
             from items i
         left join shippingItems si on si.shiItem = i.itemID
         left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
