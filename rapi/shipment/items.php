@@ -265,6 +265,7 @@ function updateItem(){
             $itemInShipping = $stmtCheckItem->fetchColumn();
 
             if ($itemInShipping > 0) {
+                $conn->rollBack();
                 http_response_code(400);
                 echo json_encode(["msg" => "onboard", "error" => "One or more Items are in a shipping container and cannot be deleted"]);
                 return;
