@@ -70,10 +70,20 @@ function getReceivingWithItems($id){
 function getItem(){
     global $conn, $value;
     try {
-        $sqlHeader = "SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName,  
-                case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, r.itrRemarks, r.itrEntryDate
-                from itemReceiving r
-                join personal p on p.perID = r.itrCustomer";
+        $sqlHeader = "SELECT r.itrID AS receivingNo,  p.perID,   CONCAT(p.perName, ' ', p.perLastName) AS fullName,  
+                GROUP_CONCAT(DISTINCT s.stgID) AS stgID,  GROUP_CONCAT(DISTINCT s.stgName) AS stgName,
+                CASE
+                    WHEN r.itrReferalCode IS NULL OR r.itrReferalCode = ''
+                    THEN p.perCode
+                    ELSE r.itrReferalCode
+                END AS customerCode,
+                r.itrRemarks,
+                r.itrEntryDate
+            FROM itemReceiving r
+            JOIN items i ON i.itemHeader = r.itrID
+            JOIN storages s ON s.stgID = i.itemStorage
+            JOIN personal p ON p.perID = r.itrCustomer
+            GROUP BY r.itrID";
         $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
@@ -249,7 +259,7 @@ function updateItem(){
             $placeholders = implode(',', array_fill(0, count($deletedIDs), '?'));
 
             // Check if the item is in transportation or shipping container
-            $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem IN ($placeholders)");
+            $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem IN ($placeholders) and shiShippingID is not NULL");
             $stmtCheckItem->execute(array_values($deletedIDs));
             $itemInShipping = $stmtCheckItem->fetchColumn();
 
@@ -265,11 +275,11 @@ function updateItem(){
         }
 
         // 5) Prepare statement for updating existing items
-        $stmtUpdateItem = $conn->prepare("UPDATE items  SET itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, itemQty=?, itemQtyPerPeice=?, itemStorage=?, itemUpdatedAt=NOW() WHERE itemID=?");
+        $stmtUpdateItem = $conn->prepare("UPDATE items  SET itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, itemQty=?, itemQtyPerPeice=?, itemStorage=?, itemUpdatedAt=NOW(), itemShpPriority=? WHERE itemID=?");
 
         // 6) Prepare statement for inserting new items
-        $stmtInsertItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())");
+        $stmtInsertItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt, itemShpPriority)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW(),?)");
 
         foreach ($items as $item){
             $Name        = $item['itemName']         ?? null;
@@ -281,12 +291,13 @@ function updateItem(){
             $weight      = $item['itemWeight']       ?? null;
             $qty         = $item['itemQty']          ?? null;
             $qtyPerPeice = $item['itemQtyPerPeice']  ?? null;
+            $priority    = $item['itemShpPriority']  ?? null;
 
             $common = [
                 $id,
                 $Name, $description, $unit,
                 $length, $height, $width, $weight,
-                $qty, $qtyPerPeice, $storage
+                $qty, $qtyPerPeice, $storage, $priority
             ];
 
             if (empty($item['itemID'])) {
@@ -305,19 +316,20 @@ function updateItem(){
             $weight      = $item['itemWeight']       ?? null;
             $qty         = $item['itemQty']          ?? null;
             $qtyPerPeice = $item['itemQtyPerPeice']  ?? null;
+            $priority    = $item['itemShpPriority']  ?? null;
 
             $common = [
                 $id,
                 $Name, $description, $unit,
                 $length, $height, $width, $weight,
-                $qty, $qtyPerPeice, $storage
+                $qty, $qtyPerPeice, $storage, $priority
             ];
 
             if (!empty($item['itemID'])) {
                 $itemID = (int)$item['itemID'];
 
                 // Check if the item is in transportation or shipping container
-                $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem=?");
+                $stmtCheckItem = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem=? and shiShippingID is not NULL");
                 $stmtCheckItem->execute([$itemID]);
                 $itemInShipping = $stmtCheckItem->fetchColumn();
 
