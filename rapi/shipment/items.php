@@ -82,8 +82,7 @@ function getItem(){
             FROM itemReceiving r
             JOIN items i ON i.itemHeader = r.itrID
             JOIN storages s ON s.stgID = i.itemStorage
-            JOIN personal p ON p.perID = r.itrCustomer
-            GROUP BY r.itrID";
+            JOIN personal p ON p.perID = r.itrCustomer";
         $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
@@ -94,7 +93,7 @@ function getItem(){
             left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
 
         if(isset($_GET['id'])){
-            $stmtGetReceivings = $conn->prepare($sqlHeader . " where r.itrID = ?");
+            $stmtGetReceivings = $conn->prepare($sqlHeader . " where r.itrID = ? GROUP BY r.itrID");
             $stmtGetReceivings->execute([$_GET['id']]);
             $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
 
@@ -103,7 +102,7 @@ function getItem(){
             echo json_encode($receivings, JSON_PRETTY_PRINT);
         
         }else{
-            $stmtGetReceivings = $conn->prepare($sqlHeader . " order by r.itrID DESC");
+            $stmtGetReceivings = $conn->prepare($sqlHeader . "GROUP BY r.itrID order by r.itrID DESC");
             $stmtGetReceivings->execute();
             $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
