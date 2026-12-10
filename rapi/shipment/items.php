@@ -71,7 +71,7 @@ function getItem(){
     global $conn, $value;
     try {
         $sqlHeader = "SELECT r.itrID AS receivingNo,  p.perID,   CONCAT(p.perName, ' ', p.perLastName) AS fullName,  
-                GROUP_CONCAT(DISTINCT s.stgID) AS stgID,  GROUP_CONCAT(DISTINCT s.stgName) AS stgName,
+                min(s.stgID) AS stgID,  GROUP_CONCAT(DISTINCT s.stgName) AS stgName,
                 CASE
                     WHEN r.itrReferalCode IS NULL OR r.itrReferalCode = ''
                     THEN p.perCode
@@ -99,14 +99,12 @@ function getItem(){
 
             $stmtGetItems->execute([$_GET['id']]);
             $receivings['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
-            $receivings['stgID'] = (int) $receivings['stgID'];
             echo json_encode($receivings, JSON_PRETTY_PRINT);
         
         }else{
             $stmtGetReceivings = $conn->prepare($sqlHeader . " GROUP BY r.itrID order by r.itrID DESC");
             $stmtGetReceivings->execute();
             $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
-            $receivings['stgID'] = (int) $receivings['stgID'];
 
             foreach($receivings as &$receiving){
                 $stmtGetItems->execute([$receiving['receivingNo']]);
