@@ -75,7 +75,9 @@ function deleteReceiving(){
         }
 
         // Check if there are items associated with the shipping container
-        $stmtCheckItems = $conn->prepare("SELECT COUNT(*) FROM shippingItems WHERE shiItem IN (SELECT itemID FROM items WHERE itemHeader = :receivingNo)");
+        $stmtCheckItems = $conn->prepare("SELECT COUNT(*) FROM shippingItems si
+            join items i on i.itemID = si.shiItem
+            WHERE i.itemHeader = :receivingNo and si.shiShippingID is not null");
         $stmtCheckItems->bindParam(':receivingNo', $receivingNo);
         $stmtCheckItems->execute();
         $itemInShipping = $stmtCheckItems->fetchColumn();
