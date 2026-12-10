@@ -61,4 +61,38 @@ function getReceiving(){
         ], JSON_PRETTY_PRINT);
     }
 }
+
+function deleteReceiving(){
+    global $conn, $value;
+    try {
+        $data = json_decode(file_get_contents("php://input"), true);
+        $receivingNo = $data['receivingNo'] ?? null;
+
+        if (!$receivingNo) {
+            http_response_code(400);
+            echo json_encode(["message" => "Missing receivingNo"]);
+            return;
+        }
+
+        // Delete items associated with the receiving
+        $stmtItems = $conn->prepare("DELETE FROM items WHERE itemHeader = :receivingNo");
+        $stmtItems->bindParam(':receivingNo', $receivingNo);
+        $stmtItems->execute();
+
+        // Delete the receiving record
+        $stmtReceiving = $conn->prepare("DELETE FROM itemReceiving WHERE itrID = :receivingNo");
+        $stmtReceiving->bindParam(':receivingNo', $receivingNo);
+        $stmtReceiving->execute();
+
+        echo json_encode(["message" => "Receiving deleted successfully"]);
+    } catch (\Throwable $th) {
+        echo json_encode([
+            'msg'   => 'failed',
+            'error' => $th->getMessage(),
+            'line'  => $th->getLine(),
+            'file'  => $th->getFile(),
+        ], JSON_PRETTY_PRINT);
+    }
+}
+
 ?>

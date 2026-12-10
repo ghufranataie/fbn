@@ -168,7 +168,7 @@ function addItem(){
             $priority = $item['itemShpPriority'] ?? null;
 
             $stmtAddItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
-            itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemShpPriority, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,now(),now())");
+            itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemShpPriority, itemEntryDate, itemUpdatedAt, itemStatus) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,now(),now(),?, "Pending")");
             $stmtAddItem->execute([$receivingNo, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $storage, $priority]);
 
             if($price > 0){
