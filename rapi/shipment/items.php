@@ -273,6 +273,9 @@ function updateItem(){
             
             $stmtDelete = $conn->prepare("DELETE FROM items WHERE itemHeader = ? AND itemID IN ($placeholders)");
             $stmtDelete->execute(array_merge([$id], array_values($deletedIDs)));
+
+            $stmtDeleteShippingItems = $conn->prepare("DELETE FROM shippingItems WHERE shiItem IN ($placeholders)");
+            $stmtDeleteShippingItems->execute(array_values($deletedIDs));
         }
 
         // 5) Prepare statement for updating existing items
@@ -412,6 +415,9 @@ function deleteItem(){
         // Delete items associated with the receiving
         $stmtDeleteItems = $conn->prepare("DELETE FROM items WHERE itemID=?");
         $stmtDeleteItems->execute([$id]);
+
+        $stmtDeleteShippingItems = $conn->prepare("DELETE FROM shippingItems WHERE shiItem=?");
+        $stmtDeleteShippingItems->execute([$id]);
 
         $conn->commit();
 
