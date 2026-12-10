@@ -70,6 +70,10 @@ function getReceivingWithItems($id){
 function getItem(){
     global $conn, $value;
     try {
+        $sqlHeader = "SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName,  
+                case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, r.itrRemarks, r.itrEntryDate
+                from itemReceiving r
+                join personal p on p.perID = r.itrCustomer";
         $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
@@ -79,11 +83,7 @@ function getItem(){
         left join shippings s on s.shpID = si.shiShippingID where i.itemHeader = ?");
 
         if(isset($_GET['id'])){
-            $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName,  
-                case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, r.itrRemarks, r.itrEntryDate
-                from itemReceiving r
-                join personal p on p.perID = r.itrCustomer
-                where r.itrID = ?");
+            $stmtGetReceivings = $conn->prepare($sqlHeader . " where r.itrID = ?");
             $stmtGetReceivings->execute([$_GET['id']]);
             $receivings = $stmtGetReceivings->fetch(PDO::FETCH_ASSOC);
 
@@ -92,11 +92,7 @@ function getItem(){
             echo json_encode($receivings, JSON_PRETTY_PRINT);
         
         }else{
-            $stmtGetReceivings = $conn->prepare("SELECT r.itrID as receivingNo, p.perID, concat(p.perName, ' ', p.perLastName) as fullName,  
-            case when r.itrReferalCode is null or r.itrReferalCode ='' then p.perCode else r.itrReferalCode end as customerCode, r.itrRemarks, r.itrEntryDate
-                from itemReceiving r
-                join personal p on p.perID = r.itrCustomer
-                order by r.itrID DESC");
+            $stmtGetReceivings = $conn->prepare($sqlHeader . " order by r.itrID DESC");
             $stmtGetReceivings->execute();
             $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
 
@@ -157,10 +153,11 @@ function addItem(){
             $qtyPerPeice = $item['itemQtyPerPeice'];
             $price = $item['price'];
             $priceMasure = $item['weightCBM'];
+            $priority = $item['priority'] ?? null;
 
             $stmtAddItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
-            itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,now(),now())");
-            $stmtAddItem->execute([$receivingNo, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $storage]);
+            itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemShpPriority, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,now(),now())");
+            $stmtAddItem->execute([$receivingNo, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $storage, $priority]);
 
             if($price > 0){
                 $itemID = $conn->lastInsertId();
@@ -173,7 +170,7 @@ function addItem(){
             $conn->commit();
             $value->generateUserActivityLog(
                 $user,
-                "Items Add",
+                "Receiving Items Add",
                 "Receiving ID: $receivingNo, From Customer ID: $personal, By Referal Code: $referalCode"
             );
         }

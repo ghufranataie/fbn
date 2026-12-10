@@ -794,6 +794,7 @@ CREATE TABLE items (
   itemQtyPerPeice int(11),
   itemStatus      enum('Pending', 'In Transit', 'Deliver') DEFAULT 'Pending',
   itemStorage     smallint,
+  itemShpPriority smallint     DEFAULT NULL,
   itemEntryDate   datetime     NOT NULL DEFAULT current_timestamp(),
   itemUpdatedAt   datetime     DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB;
