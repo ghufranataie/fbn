@@ -106,14 +106,14 @@ function getItem(){
             $stmtGetReceivings = $conn->prepare($sqlHeader . " GROUP BY r.itrID order by r.itrID DESC");
             $stmtGetReceivings->execute();
             $receivings = $stmtGetReceivings->fetchALL(PDO::FETCH_ASSOC);
+            $receivings['stgID'] = (int) $receivings['stgID'];
 
             foreach($receivings as &$receiving){
                 $stmtGetItems->execute([$receiving['receivingNo']]);
                 $receiving['items'] = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
             }
             unset($receiving);
-            $receivings['stgID'] = (int) $receivings['stgID'];
-            echo json_encode($receivings);
+            echo json_encode($receivings, JSON_PRETTY_PRINT);
         }
     } catch (\Throwable $th) {
         //throw $th;
