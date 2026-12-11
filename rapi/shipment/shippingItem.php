@@ -62,21 +62,22 @@ function getItem() {
     }
     $shpID = $result['shpID'];
     
-    $stmtContItems = $conn->prepare("SELECT	si.shiID, si.shiShippingID, si.shiItem, 
+    $stmtContItems = $conn->prepare("SELECT si.shiID, si.shiShippingID, si.shiItem, 
         p.perID, concat(p.perName, ' ', p.perLastName) as fullName, p.perPhone,
         case when ir.itrReferalCode is null or ir.itrReferalCode ='' then p.perCode else ir.itrReferalCode end as customerCode,
         i.itemName, i.itemDescription, i.itemUnit, i.itemQty,i.itemWeight,
         round(i.itemWeight/((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as weightAvg,
         round((i.itemLength*i.itemHeight*i.itemWidth)/1000000,3) as unitCBM,
         round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,3) as totalCBM,
-        si.shiTotalWeightPrice, si.shiTotalCBMPrice, si.shiExtraCharges,
-        case when si.shiTotalCBMPrice>0 then si.shiTotalCBMPrice+si.shiExtraCharges else si.shiTotalWeightPrice+si.shiExtraCharges end as totalRent,
-        si.shiPayReference, sp.sPayTrnReference, sp.sPayAccount, si.shiStatus
+        si.shiWeightPrice, si.shiCBMPrice, si.shiExtraCharges,
+        case when si.shiCBMPrice>0 then si.shiCBMPrice+si.shiExtraCharges else si.shiWeightPrice+si.shiExtraCharges end as totalRent,
+        si.shiPayReference, sp.sPayTrnReference, sp.sPayAccount, i.itemStatus
     from shippingItems si
     join items i on i.itemID = si.shiItem
     left join shippingPayments sp on sp.sPayID = si.shiPayReference
     join itemReceiving ir on ir.itrID = i.itemHeader
-    join personal p on p.perID = ir.itrCustomer where si.shiShippingID = :shpId");
+    join personal p on p.perID = ir.itrCustomer
+    where si.shiShippingID is not null and si.shiShippingID = :shpId");
     $stmtContItems->execute([':shpId' => $shpID]);
 
     $resultItems = $stmtContItems->fetchAll(PDO::FETCH_ASSOC);
