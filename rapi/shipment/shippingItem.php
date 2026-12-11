@@ -98,7 +98,7 @@ function addItem() {
     $shpID              = $data['shpID']   ?? null;
     $itemID             = $data['itemID']   ?? null;
     $account            = $data['accountNo']   ?? null;
-    $qty                = $data['itemQty']    ?? null;
+    $requestedQty                = $data['itemQty']    ?? null;
     $cbm                = $data['cbm']    ?? null;
     $weight             = $data['weight'] ?? null;
     $ratePerCbm         = $data['ratePerCbm'] ?? null;
@@ -164,6 +164,7 @@ function addItem() {
 
         $conn->beginTransaction();
 
+        // Check account limit for the transaction amount and account status before proceeding with the transaction
         if ($acclimit != 1) {
             $conn->rollBack();
             echo json_encode(["msg" => "over limit"], JSON_PRETTY_PRINT);
@@ -183,41 +184,51 @@ function addItem() {
         $stmtAddTransaction = $conn->prepare("INSERT INTO transactions (trnReference, trnType, trnStatus, trnStateText, trnMaker, trnAuthorizer, trnEntryDate) VALUES (?,?,?,?,?,?,?)");
         $stmtAddTrnDetails = $conn->prepare("INSERT INTO trnDetails (trdReference, trdCcy, trdBranch, trdAccount, trdDrCr, trdAmount, trdNarration, trdEntryDate) VALUES (?,?,?,?,?,?,?,?)");
         $stmtAddShippingPayRef = $conn->prepare("INSERT INTO shippingPayments (sPayShipping, sPayTrnReference, sPayType, sPayAccount) VALUES (?, ?, ?, ?)");
-        $stmtAddItemToShipping = $conn->prepare("INSERT INTO shippingItems (shiShippingID, shiItem, shiWeightPrice, shiCBMPrice, shiExtraCharges, shiPayReference, shiEntryDate, shiUpdatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmtUpdateItemToShipping = $conn->prepare("UPDATE shippingItems SET shiShippingID = ?, shiWeightPrice = ?, shiCBMPrice = ?, shiExtraCharges = ?, shiPayReference = ?, shiUpdatedAt = ? WHERE shiItem = ?");
 
 
-        if($qty > $itemQty) {
+        if($requestedQty > $itemQty) {
             $conn->rollBack();
-            echo json_encode(["msg" => "failed", "error" => "quantity_exceeds_available"], JSON_PRETTY_PRINT);
+            echo json_encode(["msg" => "failed", "error" => "quantity exceedsavailable"], JSON_PRETTY_PRINT);
             return;
-        }elseif($qty < $itemQty) {
-            $stmtSeperateItem = $conn->prepare("INSERT into items (itemName, itemDescription, itemUnit, itemQty, itemWeight, itemLength, itemHeight, itemWidth, itemCategory, itemQtyPerPeice, itemEntryDate, itemUpdatedAt, itemStatus, itemHeader, itemStorage)
-            SELECT itemName, itemDescription, itemUnit, :qty, itemWeight, itemLength, itemHeight, itemWidth, itemCategory, itemQtyPerPeice, now(), now(), itemStatus, itemHeader, itemStorage
+
+        }elseif($requestedQty < $itemQty) {
+            // If the requested quantity is less than the available quantity, we will create a new item with the requested quantity and update the original item with the remaining quantity.
+            $stmtSeperateItem = $conn->prepare("INSERT into items (itemName, itemDescription, itemUnit, itemQty, itemWeight, itemLength, itemHeight, itemWidth, itemCategory, itemQtyPerPeice, itemEntryDate, itemUpdatedAt, itemStatus, itemHeader, itemStorage, itemPriority)
+            SELECT itemName, itemDescription, itemUnit, :qty, itemWeight, itemLength, itemHeight, itemWidth, itemCategory, itemQtyPerPeice, now(), now(), itemStatus, itemHeader, itemStorage, itemPriority
             FROM items WHERE itemID = :itemID");
-            $stmtSeperateItem->execute([':qty' => $qty, ':itemID' => $itemID]);
+            $stmtSeperateItem->execute([':qty' => $requestedQty, ':itemID' => $itemID]);
             $newItemID = $conn->lastInsertId();
 
+            $stmtAddItemToShipping = $conn->prepare("INSERT INTO shippingItems (shiItem, shiWeightPrice, shiCBMPrice, shiExtraCharges) VALUES (?, ?, ?, ?)");
+            $stmtAddItemToShipping->execute([$newItemID, $ratePerWeight, $ratePerCbm, $extraCharges]);
+
+            // Update the original item with the remaining quantity
             $stmtUpdateQuantity = $conn->prepare("UPDATE items SET itemQty = itemQty - :qty, itemUpdatedAt = now() WHERE itemID = :itemID");
-            $stmtUpdateQuantity->execute([':qty' => $qty, ':itemID' => $itemID]);
+            $stmtUpdateQuantity->execute([':qty' => $requestedQty, ':itemID' => $itemID]);
 
+            // Create a new transaction for the new item
             $stmtAddTransaction->execute([$trnRef, $type, $status, $stateText, $usrID, $authUser, $entryDateTime]);
             $stmtAddTrnDetails->execute([$trnRef, $accCcy, $branch, $valueGL, "Cr", $amount, $narration, $entryDateTime]);
             $stmtAddTrnDetails->execute([$trnRef, $accCcy, $branch, $account, "Dr", $amount, $narration, $entryDateTime]);
 
+            // Add a new shipping payment reference for the new item
             $stmtAddShippingPayRef->execute([$shpID, $trnRef, $sPayType, $account]);
             $sPayID = $conn->lastInsertId();
 
-            $stmtAddItemToShipping->execute([$shpID, $newItemID, $ratePerWeight, $ratePerCbm, $extraCharges, $sPayID, $status, $entryDateTime, $entryDateTime]);
+            $stmtUpdateItemToShipping->execute([$shpID, $ratePerWeight, $ratePerCbm, $extraCharges, $sPayID, $entryDateTime, $itemID]);
         }else{
-            
+            // If the requested quantity is equal to the available quantity, we will proceed with the transaction for the existing item
             $stmtAddTransaction->execute([$trnRef, $type, $status, $stateText, $usrID, $authUser, $entryDateTime]);
             $stmtAddTrnDetails->execute([$trnRef, $accCcy, $branch, $valueGL, "Cr", $amount, $narration, $entryDateTime]);
             $stmtAddTrnDetails->execute([$trnRef, $accCcy, $branch, $account, "Dr", $amount, $narration, $entryDateTime]);
 
+            // Add a new shipping payment reference for the existing item
             $stmtAddShippingPayRef->execute([$shpID, $trnRef, $sPayType, $account]);
             $sPayID = $conn->lastInsertId();
 
-            $stmtAddItemToShipping->execute([$shpID, $itemID, $ratePerWeight, $ratePerCbm, $extraCharges, $sPayID, $status, $entryDateTime, $entryDateTime]);
+            // Update the existing item with the shipping details
+            $stmtUpdateItemToShipping->execute([$shpID, $itemID, $ratePerWeight, $ratePerCbm, $extraCharges, $sPayID, $status, $entryDateTime, $entryDateTime]);
         }
         
         $narration = generateTrnNarration($shpID, $account);
