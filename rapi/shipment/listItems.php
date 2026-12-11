@@ -49,13 +49,17 @@ function listItem(){
             JOIN storages s on s.stgID = i.itemStorage
             WHERE si.shiShippingID IS NULL";
         
+        $stmtGetItemRate = $conn->prepare("SELECT shiWeightPrice, shiCBMPrice, shiExtraCharges FROM shippingItems WHERE shiItem = :itemID");
+        $stmtGetItemRate->bindParam(':itemID', $itemID, PDO::PARAM_INT);
+        
 
         if(isset($_GET['input']) && !empty($_GET['input'])){
-            $stmtGetItems = $conn->prepare($sql . " AND (
+            $stmtGetItems = $conn->prepare($sql . " AND i.itemName like :input
+            AND (
                 ir.itrID = :input
-                or i.itemName = :input
                 or ir.itrReferalCode = :input 
-                or p.perCode = :input)");
+                or p.perCode = :input
+            )");
             $stmtGetItems->execute([':input' => $_GET['input']]);
             $items = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
             echo json_encode($items, JSON_PRETTY_PRINT);
