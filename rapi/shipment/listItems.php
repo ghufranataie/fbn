@@ -59,9 +59,9 @@ function listItem(){
                 ir.itrID = :input
                 or ir.itrReferalCode = :input 
                 or p.perCode = :input
-            )");
-            $stmtGetItems->execute([':input' => $_GET['input']]);
-            $items = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
+            ) limit 1");
+            $stmtGetItems->execute([':itemName' => '%' . $_GET['input'] . '%', ':input' => $_GET['input']]);
+            $items = $stmtGetItems->fetch(PDO::FETCH_ASSOC);
             echo json_encode($items, JSON_PRETTY_PRINT);
         
         }else{
