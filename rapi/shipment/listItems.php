@@ -62,7 +62,7 @@ function listItem(){
             OR p.perCode = :input
         )");
             $stmtGetItems->execute([':itemName' => '%' . $_GET['input'] . '%', ':input' => $_GET['input']]);
-            $items = $stmtGetItems->fetch(PDO::FETCH_ASSOC);
+            $items = $stmtGetItems->fetchALL(PDO::FETCH_ASSOC);
             echo json_encode($items, JSON_PRETTY_PRINT);
         
         }else{
