@@ -54,8 +54,13 @@ function listItem(){
         
 
         if(isset($_GET['input']) && !empty($_GET['input'])){
-            $stmtGetItems = $conn->prepare($sql . " AND i.itemName like :itemName limit 1");
-            $stmtGetItems->execute([':itemName' => '%' . $_GET['input'] . '%']);
+            $stmtGetItems = $conn->prepare($sql . " AND i.itemName like :itemName
+            or (
+                ir.itrID = :input
+                or ir.itrReferalCode = :input 
+                or p.perCode = :input
+            ) limit 1");
+            $stmtGetItems->execute([':itemName' => '%' . $_GET['input'] . '%', ':input' => $_GET['input']]);
             $items = $stmtGetItems->fetch(PDO::FETCH_ASSOC);
             echo json_encode($items, JSON_PRETTY_PRINT);
         
