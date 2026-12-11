@@ -86,7 +86,7 @@ function getItem(){
         $stmtGetItems = $conn->prepare("SELECT itemID, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemCategory, itemQty, itemQtyPerPeice, 
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),4) as CBM,
             round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000) * i.itemQty,4) as 'totalCBM',
-            case when si.shiID is null then 'Godown' else s.shpContainerNo end as Status,
+            case when si.shiShippingID is null then i.itemStatus else s.shpContainerNo end as Status,
             i.itemShpPriority,
             case when si.shiWeightPrice > 0 then si.shiWeightPrice when si.shiCBMPrice > 0 then si.shiCBMPrice else 0 end as price,
             case when si.shiWeightPrice > 0 then 'Weight' when si.shiCBMPrice > 0 then 'CBM' else '' end as weightCBM
