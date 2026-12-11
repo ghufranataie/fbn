@@ -228,7 +228,7 @@ function addItem() {
             $sPayID = $conn->lastInsertId();
 
             // Update the existing item with the shipping details
-            $stmtUpdateItemToShipping->execute([$shpID, $itemID, $ratePerWeight, $ratePerCbm, $extraCharges, $sPayID, $status, $entryDateTime, $entryDateTime]);
+            $stmtUpdateItemToShipping->execute([$shpID, $ratePerWeight, $ratePerCbm, $extraCharges, $sPayID, $entryDateTime, $itemID]);
         }
         
         $narration = generateTrnNarration($shpID, $account);
