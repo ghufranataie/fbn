@@ -47,7 +47,7 @@ function listItem(){
             JOIN itemReceiving ir ON ir.itrID = i.itemHeader
             JOIN personal p ON p.perID = ir.itrCustomer
             JOIN storages s on s.stgID = i.itemStorage
-            WHERE si.shiItem IS NULL";
+            WHERE si.shiShippingID IS NULL";
         
 
         if(isset($_GET['input']) && !empty($_GET['input'])){
