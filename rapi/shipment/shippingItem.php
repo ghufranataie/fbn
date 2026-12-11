@@ -153,7 +153,7 @@ function addItem() {
 
     try {
 
-        $stmtCheckItemInShipping = $conn->prepare("SELECT Count(*) FROM shippingItems where shiItem = ?");
+        $stmtCheckItemInShipping = $conn->prepare("SELECT Count(*) FROM shippingItems where shiShippingID is not null and shiItem = ?");
         $stmtCheckItemInShipping->execute([$itemID]);
         $result = $stmtCheckItemInShipping->fetchColumn();
         if($result > 0) {
