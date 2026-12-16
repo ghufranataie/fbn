@@ -338,7 +338,7 @@ function updateItem() {
         }
 
         // Get the old account number and pay reference for the item before updated
-        $stmtGetItem = $conn->prepare("SELECT * FROM shipmentItemsTbl si join shippingPayments sp on sp.sPayId = si.payReference WHERE si.shpItmId = :shpItmId");
+        $stmtGetItem = $conn->prepare("SELECT * FROM shippingItems si join shippingPayments sp on sp.sPayId = si.shiPayReference WHERE si.shiItem = :shpItmId");
         $stmtGetItem->execute([':shpItmId' => $shpItemID]);
         $item = $stmtGetItem->fetch(PDO::FETCH_ASSOC);
         $oldAccount = $item['accountNo'];
@@ -347,7 +347,7 @@ function updateItem() {
 
 
         // Check to get pay reference if there is other items associated with the new account for the same shipment before updating the Item. If there is, we will use the existing pay reference instead of creating a new one.
-        $stmtCheckPayRef = $conn->prepare("SELECT payReference FROM shipmentItemsTbl WHERE shpId = :shpId AND accountNo = :accountNo AND payReference IS NOT NULL LIMIT 1");
+        $stmtCheckPayRef = $conn->prepare("SELECT sPayReference FROM shippingItems WHERE shiShipment = :shpId AND shiAccount = :accountNo AND sPayReference IS NOT NULL LIMIT 1");
         $stmtCheckPayRef->execute([':shpId' => $shpID, ':accountNo' => $newAccount]);
         $existingPayRef = $stmtCheckPayRef->fetchColumn();
 
@@ -370,7 +370,7 @@ function updateItem() {
             $existingPayRef = $conn->lastInsertId();
 
             // Update the shipment item with the new details
-            $stmtUpdateItem = $conn->prepare("UPDATE shipmentItemsTbl SET itemDescription=?, accountNo=?, qty=?, cbm=?, weight=?, ratePerCbm=?, ratePerWeight=?, extraCharges=?, status=?, payReference=? WHERE shpItmId=?");
+            $stmtUpdateItem = $conn->prepare("UPDATE shippingItems SET shiDescription=?, shiAccount=?, shiQty=?, shiCbm=?, shiWeight=?, shiRatePerCbm=?, shiRatePerWeight=?, shiExtraCharges=?, shiStatus=?, sPayReference=? WHERE shiItem=?");
             $stmtUpdateItem->execute([$itemDescription, $newAccount, $qty, $cbm, $weight, $ratePerCbm, $ratePerWeight, $extraCharges, $status, $existingPayRef, $shpItemID]);
         }else {
             // Get the total amount for the New Account
