@@ -294,12 +294,14 @@ function updateItem(){
             $qty         = $item['itemQty']          ?? null;
             $qtyPerPeice = $item['itemQtyPerPeice']  ?? null;
             $priority    = $item['itemShpPriority']  ?? null;
+            $price       = $item['price'];
+            $priceMasure = $item['weightCBM'];
 
             $common = [
                 $id,
                 $Name, $description, $unit,
                 $length, $height, $width, $weight,
-                $qty, $qtyPerPeice, $storage, $priority
+                $qty, $qtyPerPeice, $storage, $priority, $price, $priceMasure
             ];
 
             if (empty($item['itemID'])) {
@@ -320,12 +322,14 @@ function updateItem(){
             $qty         = $item['itemQty']          ?? null;
             $qtyPerPeice = $item['itemQtyPerPeice']  ?? null;
             $priority    = $item['itemShpPriority']  ?? null;
+            $price       = $item['price'];
+            $priceMasure = $item['weightCBM'];
 
             $common = [
                 $id,
                 $Name, $description, $unit,
                 $length, $height, $width, $weight,
-                $qty, $qtyPerPeice, $storage, $priority
+                $qty, $qtyPerPeice, $storage, $priority, $price, $priceMasure
             ];
 
             if (!empty($item['itemID'])) {
