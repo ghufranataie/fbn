@@ -170,13 +170,9 @@ function addItem(){
             $stmtAddItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, 
             itemCategory, itemQty, itemQtyPerPeice, itemStorage, itemShpPriority, itemEntryDate, itemUpdatedAt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,now(),now())");
             $stmtAddItem->execute([$receivingNo, $Name, $description, $unit, $lenght, $height, $width, $weight, $category, $qty, $qtyPerPeice, $storage, $priority]);
-
-            if($price > 0){
-                $itemID = $conn->lastInsertId();
-                $stmtAddItemToShipping = $conn->prepare("INSERT INTO shippingItems (shiItem, shiWeightPrice, shiCBMPrice, shiEntryDate) VALUES (?, ?, ?, ?)");
-                $stmtAddItemToShipping->execute([$itemID, $priceMasure === 'weight' ? $price : 0, $priceMasure === 'cbm' ? $price : 0, date('Y-m-d H:i:s')]);
-            }
-
+            $itemID = $conn->lastInsertId();
+            $stmtAddItemToShipping = $conn->prepare("INSERT INTO shippingItems (shiItem, shiWeightPrice, shiCBMPrice, shiEntryDate) VALUES (?, ?, ?, ?)");
+            $stmtAddItemToShipping->execute([$itemID, $priceMasure === 'weight' ? $price : 0, $priceMasure === 'cbm' ? $price : 0, date('Y-m-d H:i:s')]);
         }
         if ($conn->inTransaction()) {
             $conn->commit();
