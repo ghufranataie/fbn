@@ -845,11 +845,6 @@ CREATE TABLE shippingItems (
 ) ENGINE=InnoDB;
 
 
-alter table shippingItems
-drop column shiTotalWeightPrice,
-drop column shiTotalCBMPrice,
-drop column shiStatus
-
 -- ============================================================
 -- TABLE: shipmentItemsTbl
 -- ============================================================

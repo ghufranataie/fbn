@@ -38,42 +38,18 @@ function getExpenses(){
     global $conn, $value;
     try {
 
-        $sql = "SELECT i.itemID, i.itemName, i.itemDescription, i.itemUnit, i.itemQty, i.itemQtyPerPeice, i.itemWeight, i.itemWeight*i.itemQty as totalWeight,
-                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000),3) as unitCBM,
-                round(((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*i.itemQty,3) as totalCBM,
-                i.itemHeader as receivingNo,
-                p.perID, concat(p.perName, ' ', p.perLastname) as fullName,
-                case when ir.itrReferalCode IS NULL or ir.itrReferalCode='' then p.perCode else ir.itrReferalCode end as customerCode,
-                s.stgID, s.stgName, si.shiCBMPrice, si.shiWeightPrice, si.shiExtraCharges
-            FROM items i
-            LEFT JOIN shippingItems si ON si.shiItem = i.itemID
-            JOIN itemReceiving ir ON ir.itrID = i.itemHeader
-            JOIN personal p ON p.perID = ir.itrCustomer
-            JOIN storages s on s.stgID = i.itemStorage
-            WHERE si.shiShippingID IS NULL";
-        
-        
-
-        if(isset($_GET['input']) && !empty($_GET['input'])){
-            $stmtGetItems = $conn->prepare($sql . " 
-                AND (
-                    i.itemName LIKE :itemName
-                    OR ir.itrID = :input
-                    OR ir.itrReferalCode = :input
-                    OR p.perCode = :input
-                )");
-            $stmtGetItems->execute([':itemName' => '%' . $_GET['input'] . '%', ':input' => $_GET['input']]);
-            $items = $stmtGetItems->fetchALL(PDO::FETCH_ASSOC);
-
-            $stmtGetItemRate = $conn->prepare("SELECT shiWeightPrice, shiCBMPrice, shiExtraCharges FROM shippingItems WHERE shiItem = :itemID");
-            $stmtGetItemRate->bindParam(':itemID', $itemID, PDO::PARAM_INT);
-        
-            echo json_encode($items, JSON_PRETTY_PRINT);
-        
-        }else{
-            $stmtGetItems = $conn->prepare("$sql");
-            $stmtGetItems->execute();
-            $items = $stmtGetItems->fetchAll(PDO::FETCH_ASSOC);
+        $sql = "SELECT sp.sPayTrnReference, sp.sPayAccount, ac.accName,
+                    case when sp.sPayType = 'in' then 'Income' else 'Expense' end as payType,
+                    td.trdAmount, td.trdCcy, td.trdEntryDate as entryDate, tr.trnStateText
+                from shippingPayments sp
+                join transactions tr on tr.trnReference = sp.sPayTrnReference
+                join trnDetails td on td.trdReference = tr.trnReference
+                join accounts ac on ac.accNumber = sp.sPayAccount
+                where trdAccount = 20202028;";
+        if(isset($_GET['shpID']) && !empty($_GET['shpID'])){
+            $stmtGetItems = $conn->prepare($sql . " AND sPayShipping = :shpID");
+            $stmtGetItems->execute([':shpID' => $_GET['shpID']]);
+            $items = $stmtGetItems->fetchALL(PDO::FETCH_ASSOC);        
             echo json_encode($items, JSON_PRETTY_PRINT);
         }
     } catch (\Throwable $th) {
