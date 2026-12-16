@@ -281,6 +281,7 @@ function updateItem(){
         // 6) Prepare statement for inserting new items
         $stmtInsertItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt, itemShpPriority)
              VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW(),?)");
+        $stmtAddItemToShipping = $conn->prepare("INSERT INTO shippingItems (shiItem, shiWeightPrice, shiCBMPrice, shiEntryDate) VALUES (?, ?, ?, ?)");
 
         foreach ($items as $item){
             $Name        = $item['itemName']         ?? null;
@@ -304,6 +305,7 @@ function updateItem(){
             if (empty($item['itemID'])) {
                 // New item added during edit
                 $stmtInsertItem->execute($common);
+                $stmtAddItemToShipping->execute([$conn->lastInsertId(), $priceMasure === 'weight' ? $price : 0, $priceMasure === 'cbm' ? $price : 0, date('Y-m-d H:i:s')]);
             }
         }
 
