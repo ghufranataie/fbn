@@ -51,6 +51,11 @@ function getExpenses(){
             $stmtGetItems->execute([':shpID' => $_GET['shpID']]);
             $items = $stmtGetItems->fetchALL(PDO::FETCH_ASSOC);        
             echo json_encode($items, JSON_PRETTY_PRINT);
+        }else{
+            $stmtGetItems = $conn->prepare($sql);
+            $stmtGetItems->execute();
+            $items = $stmtGetItems->fetchALL(PDO::FETCH_ASSOC);        
+            echo json_encode($items, JSON_PRETTY_PRINT);
         }
     } catch (\Throwable $th) {
         //throw $th;
