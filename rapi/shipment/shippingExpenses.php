@@ -45,7 +45,7 @@ function getExpenses(){
                 join transactions tr on tr.trnReference = sp.sPayTrnReference
                 join trnDetails td on td.trdReference = tr.trnReference
                 join accounts ac on ac.accNumber = sp.sPayAccount
-                where trdAccount = 20202028;";
+                where trdAccount = 20202028";
         if(isset($_GET['shpID']) && !empty($_GET['shpID'])){
             $stmtGetItems = $conn->prepare($sql . " AND sPayShipping = :shpID");
             $stmtGetItems->execute([':shpID' => $_GET['shpID']]);
