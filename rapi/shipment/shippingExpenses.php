@@ -167,5 +167,57 @@ function addExpenses(){
     }
 }
 
+function updateExpenses(){
+    global $conn, $value;
+    $data = json_decode(file_get_contents("php://input"), true);
+
+    $user         = $data['user'] ?? null;
+    $sPayID       = $data['sPayID'] ?? null;
+    $shippingID   = $data['shippingID'] ?? null;
+    $sPayRef      = $data['sPayTrnReference'] ?? null;
+    $amount       = $data['amount'] ?? null;
+    $account      = $data['account'] ?? null;
+    $narration    = $data['narration'] ?? null;
+
+
+    if (!$user || !$shippingID || !$account || !is_numeric($amount) || $amount <= 0 || !$sPayID || !$sPayRef) {
+        http_response_code(400);
+        echo json_encode([
+            "msg" => "missing",
+            "error" => "missing_or_invalid_fields"
+        ]);
+        return;
+    }
+
+    try {
+        $stmtUpdateTrnDetails = $conn->prepare("UPDATE trnDetails SET trdAmount = ?, trdNarration = ? WHERE trdReference = ? AND trdAccount = ?");
+        $stmtUpdateShippingPayRef = $conn->prepare("UPDATE shippingPayments SET sPayShipping = ?, sPayAccount = ? WHERE sPayID = ?");
+
+        $conn->beginTransaction();
+
+        // Update the transaction details
+        $stmtUpdateTrnDetails->execute([$amount, $narration, $sPayRef, 20202028]); // Update the debit entry
+        $stmtUpdateTrnDetails->execute([$amount, $narration, $sPayRef, $account]); // Update the credit entry
+
+        // Update the shipping payment reference
+        $stmtUpdateShippingPayRef->execute([$shippingID, $account, $sPayID]);
+
+        $conn->commit();
+
+        echo json_encode(["msg" => "success", "trnReference" => $sPayRef], JSON_PRETTY_PRINT);
+    } catch (\Throwable $th) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+        http_response_code(500);
+        echo json_encode([
+            'msg'   => 'failed',
+            'error' => $th->getMessage(),
+            'line'  => $th->getLine(),
+            'file'  => $th->getFile(),
+        ], JSON_PRETTY_PRINT);
+    }
+}
+
 
 ?>
