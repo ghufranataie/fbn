@@ -38,7 +38,7 @@ function getExpenses(){
     global $conn, $value;
     try {
 
-        $sql = "SELECT sp.sPayTrnReference, sp.sPayAccount, ac.accName,
+        $sql = "SELECT sp.sPayID, sp.sPayTrnReference, sp.sPayAccount, ac.accName,
                     case when sp.sPayType = 'in' then 'Income' else 'Expense' end as payType,
                     td.trdAmount, td.trdCcy, td.trdEntryDate as entryDate, tr.trnStateText
                 from shippingPayments sp
