@@ -301,7 +301,7 @@ function updateItem(){
                 $id,
                 $Name, $description, $unit,
                 $length, $height, $width, $weight,
-                $qty, $qtyPerPeice, $storage, $priority, $price, $priceMasure
+                $qty, $qtyPerPeice, $storage, $priority
             ];
 
             if (empty($item['itemID'])) {
@@ -329,7 +329,7 @@ function updateItem(){
                 $id,
                 $Name, $description, $unit,
                 $length, $height, $width, $weight,
-                $qty, $qtyPerPeice, $storage, $priority, $price, $priceMasure
+                $qty, $qtyPerPeice, $storage, $priority
             ];
 
             if (!empty($item['itemID'])) {
