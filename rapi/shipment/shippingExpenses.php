@@ -97,6 +97,8 @@ function addExpenses(){
     $shippingID   = $data['shippingID'] ?? null;
     $amount       = $data['amount'] ?? null;
     $account      = $data['account'] ?? null;
+    $narration    = $data['narration'] ?? "Payment for shipment item";
+
 
     if (!$user || !$shippingID || !$account || !is_numeric($amount) || $amount <= 0) {
         http_response_code(400);
@@ -110,7 +112,6 @@ function addExpenses(){
     $valueGL = 20202028;
     $sPayType = "OUT";
     $type = "TRPT";
-    $narration = "Payment for shipment item";
     $entryDateTime = date("Y-m-d H:i:s");
     $accCcy = $value->getAccountDetails($account, 'actCurrency');
     $userResult = $value->getUserDetails($user);
