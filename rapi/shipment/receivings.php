@@ -42,7 +42,7 @@ function getReceiving(){
             ir.itrRemarks,
             sum(i.itemQty) as totalQty,
             round(sum((i.itemLength*i.itemHeight*i.itemWidth)/1000000)*sum(i.itemQty),3) as totalCBM,
-            sum(i.itemWeight) as totalWeight
+            sum(i.itemWeight*i.itemQty) as totalWeight
             from itemReceiving ir
             join items i on i.itemHeader = ir.itrID
             join personal p on p.perID = ir.itrCustomer
