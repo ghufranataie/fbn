@@ -41,7 +41,7 @@ function listItem(){
                 i.itemHeader as receivingNo,
                 p.perID, concat(p.perName, ' ', p.perLastname) as fullName,
                 case when ir.itrReferalCode IS NULL or ir.itrReferalCode='' then p.perCode else ir.itrReferalCode end as customerCode,
-                s.stgID, s.stgName
+                s.stgID, s.stgName, si.shiCBMPrice, si.shiWeightPrice, si.shiExtraCharges
             FROM items i
             LEFT JOIN shippingItems si ON si.shiItem = i.itemID
             JOIN itemReceiving ir ON ir.itrID = i.itemHeader
@@ -49,20 +49,22 @@ function listItem(){
             JOIN storages s on s.stgID = i.itemStorage
             WHERE si.shiShippingID IS NULL";
         
-        $stmtGetItemRate = $conn->prepare("SELECT shiWeightPrice, shiCBMPrice, shiExtraCharges FROM shippingItems WHERE shiItem = :itemID");
-        $stmtGetItemRate->bindParam(':itemID', $itemID, PDO::PARAM_INT);
         
 
         if(isset($_GET['input']) && !empty($_GET['input'])){
             $stmtGetItems = $conn->prepare($sql . " 
-        AND (
-            i.itemName LIKE :itemName
-            OR ir.itrID = :input
-            OR ir.itrReferalCode = :input
-            OR p.perCode = :input
-        )");
+                AND (
+                    i.itemName LIKE :itemName
+                    OR ir.itrID = :input
+                    OR ir.itrReferalCode = :input
+                    OR p.perCode = :input
+                )");
             $stmtGetItems->execute([':itemName' => '%' . $_GET['input'] . '%', ':input' => $_GET['input']]);
             $items = $stmtGetItems->fetchALL(PDO::FETCH_ASSOC);
+
+            $stmtGetItemRate = $conn->prepare("SELECT shiWeightPrice, shiCBMPrice, shiExtraCharges FROM shippingItems WHERE shiItem = :itemID");
+            $stmtGetItemRate->bindParam(':itemID', $itemID, PDO::PARAM_INT);
+        
             echo json_encode($items, JSON_PRETTY_PRINT);
         
         }else{
