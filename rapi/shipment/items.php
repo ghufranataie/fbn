@@ -276,6 +276,7 @@ function updateItem(){
 
         // 5) Prepare statement for updating existing items
         $stmtUpdateItem = $conn->prepare("UPDATE items  SET itemHeader=?, itemName=?, itemDescription=?, itemUnit=?, itemLength=?, itemHeight=?, itemWidth=?, itemWeight=?, itemQty=?, itemQtyPerPeice=?, itemStorage=?, itemUpdatedAt=NOW(), itemShpPriority=? WHERE itemID=?");
+        $stmtUpdateShippingItem = $conn->prepare("UPDATE shippingItems SET shiWeightPrice=?, shiCBMPrice=?, shiEntryDate=? WHERE shiItem=?");
 
         // 6) Prepare statement for inserting new items
         $stmtInsertItem = $conn->prepare("INSERT INTO items (itemHeader, itemName, itemDescription, itemUnit, itemLength, itemHeight, itemWidth, itemWeight, itemQty, itemQtyPerPeice, itemStorage, itemEntryDate, itemUpdatedAt, itemShpPriority)
@@ -342,6 +343,7 @@ function updateItem(){
                 // Existing item
                 $common[] = $item['itemID'];
                 $stmtUpdateItem->execute($common);
+                $stmtUpdateShippingItem->execute([$priceMasure === 'weight' ? $price : 0, $priceMasure === 'cbm' ? $price : 0, date('Y-m-d H:i:s'), $item['itemID']]);
             }
         }
 
