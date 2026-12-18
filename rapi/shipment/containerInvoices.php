@@ -91,8 +91,8 @@ function getContainerInvoices() {
         SELECT
             si.shiID,
             si.shiItem,
-            si.shiTotalWeightPrice,
-            si.shiTotalCBMPrice,
+            si.shiWeightPrice,
+            si.shiCBMPrice,
             si.shiExtraCharges,
             si.shiPayReference,
             si.shiStatus,
@@ -201,8 +201,8 @@ function getContainerInvoices() {
 
         $flatItems = [];
         foreach ($items as $it) {
-            $cbmPrice    = (float)$it['shiTotalCBMPrice'];
-            $weightPrice = (float)$it['shiTotalWeightPrice'];
+            $cbmPrice    = (float)$it['shiCBMPrice'];
+            $weightPrice = (float)$it['shiWeightPrice'];
             $extra       = (float)$it['shiExtraCharges'];
             $itemRent    = $cbmPrice > 0 ? $cbmPrice + $extra : $weightPrice + $extra;
 
