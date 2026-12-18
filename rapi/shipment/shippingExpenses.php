@@ -26,7 +26,7 @@ switch ($request_method) {
     case 'GET':    getExpenses();    break;
     case 'POST':   addExpenses();    break;
     case 'PUT':    updateExpenses(); break;
-    case 'DELETE': deleteExpenses(); break;
+    case 'DELETE': deleteExpense(); break;
     default:
         http_response_code(405);
         header('Allow: GET, POST, PUT, DELETE, OPTIONS');
@@ -40,7 +40,7 @@ function getExpenses(){
 
         $sql = "SELECT sp.sPayID, sp.sPayTrnReference, sp.sPayAccount, ac.accName,
                     case when sp.sPayType = 'in' then 'Income' else 'Expense' end as payType,
-                    td.trdAmount, td.trdCcy, td.trdEntryDate as entryDate, tr.trnStateText
+                    td.trdAmount, td.trdCcy,td.trdNarration as narration, td.trdEntryDate as entryDate, tr.trnStateText
                 from shippingPayments sp
                 join transactions tr on tr.trnReference = sp.sPayTrnReference
                 join trnDetails td on td.trdReference = tr.trnReference
@@ -219,5 +219,6 @@ function updateExpenses(){
     }
 }
 
+function deleteExpense(){}
 
 ?>
