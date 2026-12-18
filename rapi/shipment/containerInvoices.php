@@ -95,7 +95,7 @@ function getContainerInvoices() {
             si.shiCBMPrice,
             si.shiExtraCharges,
             si.shiPayReference,
-            si.shiStatus,
+        
             si.shiEntryDate,
             si.shiUpdatedAt,
 
@@ -225,7 +225,6 @@ function getContainerInvoices() {
                 "ratePerWeight"    => $weightPrice,
                 "extraCharges"     => $extra,
                 "itemRent"         => round($itemRent, 3),
-                "status"           => $it['shiStatus'],
                 "entryDate"        => $it['shiEntryDate'],
                 "updatedAt"        => $it['shiUpdatedAt'],
             ];
