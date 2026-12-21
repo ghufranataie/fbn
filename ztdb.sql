@@ -846,7 +846,7 @@ CREATE TABLE shippingItems (
 
 
 -- ============================================================
--- TABLE: shipmentItemsTbl
+-- TABLE: shippingPayments
 -- ============================================================
 DROP TABLE IF EXISTS shippingPayments;
 CREATE TABLE shippingPayments (

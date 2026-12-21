@@ -139,6 +139,18 @@ function addItem() {
     if ($account < 600000) {
         $accStatus = $value->getAccountDetails($account, 'actStatus');
         $acclimit  = $value->checkForAccountLimit($account, $amount);
+        
+        // Check account limit for the transaction amount and account status before proceeding with the transaction
+        if ($acclimit != 1) {
+            $conn->rollBack();
+            echo json_encode(["msg" => "over limit"], JSON_PRETTY_PRINT);
+            return;
+        }
+        if ($accStatus != 1) {
+            $conn->rollBack();
+            echo json_encode(["msg" => "blocked"], JSON_PRETTY_PRINT);
+            return;
+        }
     }
 
     if ($amount <= $brclimit) {
@@ -163,18 +175,6 @@ function addItem() {
 
 
         $conn->beginTransaction();
-
-        // Check account limit for the transaction amount and account status before proceeding with the transaction
-        if ($acclimit != 1) {
-            $conn->rollBack();
-            echo json_encode(["msg" => "over limit"], JSON_PRETTY_PRINT);
-            return;
-        }
-        if ($accStatus != 1) {
-            $conn->rollBack();
-            echo json_encode(["msg" => "blocked"], JSON_PRETTY_PRINT);
-            return;
-        }
 
         $stmtValidateItem = $conn->prepare("SELECT * FROM items where itemID = ?");
         $stmtValidateItem->execute([$itemID]);
@@ -206,6 +206,16 @@ function addItem() {
             // Update the original item with the remaining quantity
             $stmtUpdateQuantity = $conn->prepare("UPDATE items SET itemQty = itemQty - :qty, itemUpdatedAt = now() WHERE itemID = :itemID");
             $stmtUpdateQuantity->execute([':qty' => $requestedQty, ':itemID' => $itemID]);
+
+
+
+            
+
+
+
+
+
+
 
             // Create a new transaction for the new item
             $stmtAddTransaction->execute([$trnRef, $type, $status, $stateText, $usrID, $authUser, $entryDateTime]);
