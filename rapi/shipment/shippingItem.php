@@ -61,7 +61,18 @@ function getItem() {
         return;
     }
     $shpID = $result['shpID'];
-    
+
+    $stmtGetTotal = $conn->prepare("SELECT sum(case when sp.sPayType='in' and td.trdDrCr = 'Dr' then trdAmount else 0 end) as totalRent,
+        sum(case when sp.sPayType='out' and td.trdDrCr = 'Cr' then trdAmount else 0 end) as totalExpense
+        from shippingPayments sp
+        join transactions t on t.trnReference = sp.sPayTrnReference
+        join trnDetails td on td.trdReference = t.trnReference
+        where sp.sPayShipping = :shpId");
+    $stmtGetTotal->execute([':shpId' => $shpID]);
+    $totalResult = $stmtGetTotal->fetch(PDO::FETCH_ASSOC);
+    $result['totalRent'] = $totalResult['totalRent'];
+    $result['totalExpense'] = $totalResult['totalExpense'];
+
     $stmtContItems = $conn->prepare("SELECT si.shiID, si.shiShippingID, si.shiItem, 
         p.perID, concat(p.perName, ' ', p.perLastName) as fullName, p.perPhone,
         case when ir.itrReferalCode is null or ir.itrReferalCode ='' then p.perCode else ir.itrReferalCode end as customerCode,
@@ -98,7 +109,7 @@ function addItem() {
     $shpID              = $data['shpID']   ?? null;
     $itemID             = $data['itemID']   ?? null;
     $account            = $data['accountNo']   ?? null;
-    $requestedQty                = $data['itemQty']    ?? null;
+    $requestedQty       = $data['itemQty']    ?? null;
     $cbm                = $data['cbm']    ?? null;
     $weight             = $data['weight'] ?? null;
     $ratePerCbm         = $data['ratePerCbm'] ?? null;
@@ -131,8 +142,6 @@ function addItem() {
         echo json_encode(["msg" => "Currency Mismatch", "error" => "account_currency_mismatch"], JSON_PRETTY_PRINT);
         return;
     }
-
-    
 
     $accStatus = null;
     $acclimit  = null;
