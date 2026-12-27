@@ -70,8 +70,8 @@ function getItem() {
         where sp.sPayShipping = :shpId");
     $stmtGetTotal->execute([':shpId' => $shpID]);
     $totalResult = $stmtGetTotal->fetch(PDO::FETCH_ASSOC);
-    $result['totalRent'] = $totalResult['totalRent'];
-    $result['totalExpense'] = $totalResult['totalExpense'];
+    $result['totalRent'] = $totalResult['totalRent'] ?? 0;
+    $result['totalExpense'] = $totalResult['totalExpense'] ?? 0;
 
     $stmtContItems = $conn->prepare("SELECT si.shiID, si.shiShippingID, si.shiItem, 
         p.perID, concat(p.perName, ' ', p.perLastName) as fullName, p.perPhone,
